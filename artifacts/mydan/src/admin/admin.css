@@ -779,3 +779,404 @@
     transform: none !important;
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   SalesBuzz Back Office Shell — Layout Override
+   Appended after existing rules; cascade wins on same specificity
+   ═══════════════════════════════════════════════════════════════ */
+
+/* Root: flex column replaces grid */
+.adm {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+  background: #F4F6F9;
+}
+
+/* ── Top dark header ─────────────────────────────────────────── */
+.adm-topbar {
+  background: #0F172A;
+  color: #F1F5F9;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-inline: 16px;
+  min-height: calc(56px + var(--sat));
+  padding-block-start: var(--sat);
+  flex: none;
+  z-index: 30;
+  position: relative;
+}
+.adm-hamburger {
+  background: none;
+  border: none;
+  color: #94A3B8;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 8px;
+  border-radius: 6px;
+  font-size: 1.1rem;
+  line-height: 1;
+}
+.adm-hamburger:hover { color: #F1F5F9; background: #1E293B; }
+@media (min-width: 768px) { .adm-hamburger { display: none; } }
+.adm-topbar-brand { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
+.adm-topbar-logo { height: 32px; border-radius: 6px; flex: none; }
+.adm-topbar-title { font-weight: 700; font-size: 0.9375rem; color: #F1F5F9; white-space: nowrap; }
+.adm-topbar-lang { flex: none; }
+.adm-topbar-links {
+  display: none;
+  align-items: center;
+  gap: 4px;
+}
+@media (min-width: 768px) { .adm-topbar-links { display: flex; } }
+.adm-topbar-link {
+  color: #94A3B8;
+  text-decoration: none;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  padding: 4px 10px;
+  border-radius: 6px;
+  transition: color 0.15s, background 0.15s;
+  white-space: nowrap;
+}
+.adm-topbar-link:hover { color: #F1F5F9; background: #1E293B; }
+.adm-topbar-link.active { color: #FCD34D; }
+
+/* ── Amber welcome strip ─────────────────────────────────────── */
+.adm-welcome-strip {
+  background: #1E293B;
+  border-block-start: 3px solid #D97706;
+  color: #CBD5E1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-block: 5px;
+  padding-inline: 16px;
+  flex: none;
+  font-size: 0.8125rem;
+}
+.adm-status-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: #10B981;
+  flex: none;
+}
+.adm-welcome-name { font-weight: 600; color: #E2E8F0; }
+.adm-welcome-actions { display: flex; gap: 6px; margin-inline-start: auto; }
+.adm-welcome-actions button {
+  display: inline-flex; align-items: center; gap: 5px;
+  background: none; border: 1px solid #334155;
+  color: #94A3B8; cursor: pointer; border-radius: 6px;
+  padding: 3px 10px; font-size: 0.75rem; white-space: nowrap;
+}
+.adm-welcome-actions button:hover { border-color: #D97706; color: #D97706; }
+
+/* ── Body wrapper ────────────────────────────────────────────── */
+.adm-body {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+}
+
+/* Mobile overlay */
+.adm-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0,0,0,0.5);
+  z-index: 15;
+}
+
+/* ── Sidebar override ────────────────────────────────────────── */
+.adm-side {
+  width: 256px;
+  min-width: 256px;
+  max-width: 256px;
+  background: #0F172A;
+  color: #94A3B8;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  /* mobile: slide out */
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  transform: translateX(-100%);
+  transition: transform 0.25s ease;
+  z-index: 20;
+  /* Reset old rules */
+  top: auto;
+  padding: 0;
+  border: none;
+  box-shadow: none;
+}
+[dir="rtl"] .adm-side { transform: translateX(100%); }
+.adm-side--open { transform: translateX(0) !important; }
+
+@media (min-width: 768px) {
+  .adm-side {
+    position: static;
+    transform: none !important;
+    inset: auto;
+  }
+}
+
+/* ── Module tree (upper, scrollable) ─────────────────────────── */
+.adm-module-tree {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-block: 6px;
+}
+.adm-module-tree::-webkit-scrollbar { width: 3px; }
+.adm-module-tree::-webkit-scrollbar-thumb { background: #334155; border-radius: 2px; }
+
+.adm-tree-cat { border-block-end: 1px solid #1A2740; }
+.adm-tree-cat-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  background: none;
+  border: none;
+  color: #94A3B8;
+  cursor: pointer;
+  padding: 7px 14px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.adm-tree-cat-toggle:hover { color: #94A3B8; }
+.adm-tree-cat-toggle svg { margin-inline-start: auto; transition: transform 0.2s; }
+.adm-tree-cat-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+
+.adm-tree-cat-items { padding-block-end: 4px; }
+.adm-tree-cat-items a {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding-block: 7px;
+  padding-inline: 20px 14px;
+  color: #94A3B8;
+  text-decoration: none;
+  font-size: 0.8125rem;
+  border-inline-start: 2px solid transparent;
+  transition: color 0.15s, border-color 0.15s, background 0.15s;
+}
+.adm-tree-cat-items a:hover { color: #E2E8F0; background: #1E293B; }
+.adm-tree-cat-items a.active,
+.adm-tree-cat-items a[aria-current="page"] {
+  color: #FCD34D;
+  border-inline-start-color: #D97706;
+  background: #1A2740;
+}
+
+/* ── Quick jump search ───────────────────────────────────────── */
+.adm-quick-jump {
+  flex: none;
+  border-block-start: 1px solid #1E293B;
+  padding: 7px 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  position: relative;
+  color: #475569;
+}
+.adm-quick-jump input {
+  flex: 1;
+  background: #1A2740;
+  border: 1px solid #334155;
+  color: #E2E8F0;
+  border-radius: 6px;
+  padding: 5px 8px;
+  font-size: 0.8125rem;
+  min-width: 0;
+}
+.adm-quick-jump input::placeholder { color: #94A3B8; }
+.adm-quick-jump input:focus { outline: 1px solid #D97706; border-color: #D97706; }
+.adm-search-dropdown {
+  position: absolute;
+  inset-block-end: 100%;
+  inset-inline: 10px;
+  background: #1E293B;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  overflow: hidden;
+  z-index: 25;
+  box-shadow: 0 -4px 16px rgba(0,0,0,0.4);
+  max-height: 200px;
+  overflow-y: auto;
+}
+.adm-search-dropdown button {
+  display: block;
+  width: 100%;
+  background: none;
+  border: none;
+  color: #CBD5E1;
+  cursor: pointer;
+  padding: 8px 12px;
+  text-align: start;
+  font-size: 0.8125rem;
+}
+.adm-search-dropdown button:hover { background: #0F172A; color: #FCD34D; }
+
+/* ── Module buttons (lower) ──────────────────────────────────── */
+.adm-module-btns {
+  flex: none;
+  border-block-start: 1px solid #1E293B;
+  padding: 6px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.adm-mod-btn {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: none;
+  border: none;
+  color: #94A3B8;
+  cursor: pointer;
+  border-radius: 7px;
+  padding: 7px 10px;
+  font-size: 0.8125rem;
+  transition: background 0.15s, color 0.15s;
+  text-align: start;
+  border-inline-start: 2px solid transparent;
+  width: 100%;
+}
+.adm-mod-btn:hover { background: #1E293B; color: #CBD5E1; }
+.adm-mod-btn--active { background: #1A2740; color: #FCD34D; border-inline-start-color: #D97706; }
+.adm-mod-btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ── Content area ────────────────────────────────────────────── */
+.adm-content-area {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-width: 0;
+}
+
+/* Tabs */
+.adm-tabs {
+  display: flex;
+  align-items: flex-end;
+  gap: 1px;
+  background: #E2E8F0;
+  padding-block-start: 6px;
+  padding-inline: 8px;
+  overflow-x: auto;
+  flex: none;
+  scrollbar-width: none;
+}
+.adm-tabs::-webkit-scrollbar { display: none; }
+.adm-tab {
+  display: flex;
+  align-items: stretch;
+  background: #CBD5E1;
+  border-radius: 6px 6px 0 0;
+  min-width: 80px;
+  max-width: 180px;
+  overflow: hidden;
+  flex: none;
+}
+.adm-tab--active {
+  background: #fff;
+  border-block-start: 2px solid #D97706;
+}
+.adm-tab-link {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  padding-block: 6px;
+  padding-inline: 10px;
+  color: #64748B;
+  text-decoration: none;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.adm-tab--active .adm-tab-link { color: #0F172A; font-weight: 600; }
+.adm-tab-close {
+  background: none;
+  border: none;
+  color: #94A3B8;
+  cursor: pointer;
+  padding: 0 7px;
+  font-size: 1.1rem;
+  line-height: 1;
+  flex: none;
+  display: flex;
+  align-items: center;
+}
+.adm-tab-close:hover { color: #EF4444; }
+
+/* Main outlet override */
+.adm-content-area .adm-main {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0;
+  background: #F4F6F9;
+}
+.adm-content-area .adm-shell-content { padding: 16px; min-height: 100%; }
+
+/* ── Password dialog ─────────────────────────────────────────── */
+.adm-pwd-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.65);
+  display: grid;
+  place-items: center;
+  z-index: 100;
+}
+.adm-pwd-modal {
+  background: #1E293B;
+  border: 1px solid #334155;
+  border-radius: 12px;
+  padding: 24px;
+  width: min(400px, 92vw);
+  color: #E2E8F0;
+}
+.adm-pwd-modal h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1rem;
+  margin-block-end: 16px;
+  color: #F1F5F9;
+}
+.adm-pwd-modal input {
+  display: block;
+  width: 100%;
+  background: #0F172A;
+  border: 1px solid #334155;
+  color: #E2E8F0;
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin-block-end: 10px;
+  font-size: 0.875rem;
+  box-sizing: border-box;
+}
+.adm-pwd-modal input:focus { outline: 1px solid #D97706; border-color: #D97706; }
+.adm-pwd-actions { display: flex; gap: 8px; justify-content: flex-end; margin-block-start: 4px; }
+.adm-pwd-actions button {
+  border-radius: 8px;
+  padding: 7px 18px;
+  font-size: 0.875rem;
+  cursor: pointer;
+  border: 1px solid;
+}
+.adm-pwd-actions button[type="submit"] { background: #D97706; border-color: #D97706; color: #fff; }
+.adm-pwd-actions button[type="submit"]:hover { background: #B45309; }
+.adm-pwd-actions button[type="submit"]:disabled { opacity: 0.6; cursor: not-allowed; }
+.adm-pwd-actions button[type="button"] { background: none; border-color: #334155; color: #94A3B8; }
+.adm-pwd-actions button[type="button"]:hover { border-color: #64748B; color: #CBD5E1; }
