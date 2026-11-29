@@ -75,16 +75,16 @@ WHERE s.is_active = true;
 -- ───────────────────────────────────────────────────────────────────────────
 CREATE OR REPLACE FUNCTION create_collection_with_ledger(
   p_collection_no   text,
-  p_invoice_id      uuid    DEFAULT NULL,
-  p_customer_id     uuid,
-  p_supervisor_id   uuid,
-  p_payment_type    smallint,
-  p_amount          numeric,
-  p_cheque_no       text    DEFAULT NULL,
-  p_cheque_bank     text    DEFAULT NULL,
-  p_cheque_date     date    DEFAULT NULL,
-  p_collection_date date    DEFAULT CURRENT_DATE,
-  p_notes           text    DEFAULT NULL
+  p_invoice_id      uuid     DEFAULT NULL,
+  p_customer_id     uuid     DEFAULT NULL,
+  p_supervisor_id   uuid     DEFAULT NULL,
+  p_payment_type    smallint DEFAULT 1,
+  p_amount          numeric  DEFAULT 0,
+  p_cheque_no       text     DEFAULT NULL,
+  p_cheque_bank     text     DEFAULT NULL,
+  p_cheque_date     date     DEFAULT NULL,
+  p_collection_date date     DEFAULT CURRENT_DATE,
+  p_notes           text     DEFAULT NULL
 )
 RETURNS uuid
 LANGUAGE plpgsql

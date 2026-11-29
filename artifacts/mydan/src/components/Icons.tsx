@@ -74,5 +74,7 @@ export const BookOpen = icon([["path",{"d":"M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-
 export const Zap = icon([["path",{"d":"M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"}]]);
 export const Key = icon([["circle",{"cx":"7.5","cy":"15.5","r":"5.5"}],["path",{"d":"m21 2-9.6 9.6"}],["path",{"d":"m15.5 7.5 3 3L22 7l-3-3"}]]);
 export const Globe = icon([["circle",{"cx":"12","cy":"12","r":"10"}],["path",{"d":"M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"}],["path",{"d":"M2 12h20"}]]);
+export const Tag = icon([["path",{"d":"M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"}],["circle",{"cx":"7.5","cy":"7.5","r":".5","fill":"currentColor"}]]);
+export const ListOrdered = icon([["line",{"x1":"10","x2":"21","y1":"6","y2":"6"}],["line",{"x1":"10","x2":"21","y1":"12","y2":"12"}],["line",{"x1":"10","x2":"21","y1":"18","y2":"18"}],["path",{"d":"M4 6h1v4"}],["path",{"d":"M4 10h2"}],["path",{"d":"M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"}]]);
 // Geometry adapted from Lucide under the ISC license; see THIRD_PARTY_NOTICES.
 

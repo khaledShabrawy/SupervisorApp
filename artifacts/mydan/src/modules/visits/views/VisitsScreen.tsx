@@ -1,6 +1,6 @@
 import { memo, useCallback, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CheckCheck, ClipboardList, Compass, Download, Play, Plus, RefreshCw, XCircle } from '@/components/Icons';
+import { AlertTriangle, CheckCheck, CheckCircle2, ClipboardList, Compass, Download, MapPin, Play, Plus, RefreshCw, Target, XCircle } from '@/components/Icons';
 import { exportToCsv } from '@/lib/csv-export';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAppSettings } from '@/contexts/AppSettingsContext';
@@ -68,8 +68,9 @@ const Item = memo(function Item({
         </div>
         {v.on_beat != null ? (
           <div style={{ marginTop: 4 }}>
-            <span className={`badge ${v.on_beat ? 'b-green' : 'b-red'}`} style={{ fontSize: 11, padding: '2px 8px', fontWeight: 600 }}>
-              {v.on_beat ? `✅ ${t('داخل النطاق')}` : `⚠️ ${t('خارج النطاق (OOR)')}`}
+            <span className={`badge ${v.on_beat ? 'b-green' : 'b-red'}`} style={{ fontSize: 11, padding: '2px 8px', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+              {v.on_beat ? <CheckCircle2 size={12} /> : <AlertTriangle size={12} />}
+              {v.on_beat ? t('داخل النطاق') : t('خارج النطاق (OOR)')}
               {v.geo_distance != null ? ` · ${num(Math.round(v.geo_distance))} ${t('م')}` : ''}
             </span>
           </div>
@@ -77,14 +78,17 @@ const Item = memo(function Item({
           <div style={{ marginTop: 4 }}>
             <span
               className={`badge ${liveDist <= radiusM ? 'b-green' : 'b-gray'}`}
-              style={{ fontSize: 11, padding: '2px 8px', fontWeight: 600 }}
+              style={{ fontSize: 11, padding: '2px 8px', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 4 }}
             >
-              {liveDist <= radiusM ? `✅ ${t('داخل النطاق الآن ({d} م)', { d: String(Math.round(liveDist)) })}` : `📍 ${distanceLabel(liveDist)}`}
+              {liveDist <= radiusM ? <CheckCircle2 size={12} /> : <MapPin size={12} />}
+              {liveDist <= radiusM ? t('داخل النطاق الآن ({d} م)', { d: String(Math.round(liveDist)) }) : distanceLabel(liveDist)}
             </span>
           </div>
         ) : dist ? (
           <div style={{ marginTop: 4 }}>
-            <span className="badge b-gray" style={{ fontSize: 11, padding: '2px 8px' }}>📍 {dist}</span>
+            <span className="badge b-gray" style={{ fontSize: 11, padding: '2px 8px', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+              <MapPin size={12} /> {dist}
+            </span>
           </div>
         ) : null}
       </div>
@@ -201,8 +205,9 @@ export default function VisitsScreen() {
           </span>
         </div>
         {stats.compliance != null && (
-          <span className={`badge ${stats.compliance >= 80 ? 'b-green' : 'b-amber'}`} style={{ fontWeight: 600 }}>
-            🎯 {t('الالتزام بالنطاق الميداني: {n}%', { n: num(stats.compliance) })}
+          <span className={`badge ${stats.compliance >= 80 ? 'b-green' : 'b-amber'}`} style={{ fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+            <Target size={13} />
+            {t('الالتزام بالنطاق الميداني: {n}%', { n: num(stats.compliance) })}
           </span>
         )}
       </div>
@@ -227,17 +232,17 @@ export default function VisitsScreen() {
         type="button"
         className={`chip ${geofenceFilter === 'on_beat' ? 'on' : ''}`}
         onClick={() => setGeofenceFilter('on_beat')}
-        style={{ fontSize: 12 }}
+        style={{ fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 4 }}
       >
-        ✅ {t('داخل النطاق')}
+        <CheckCircle2 size={13} /> {t('داخل النطاق')}
       </button>
       <button
         type="button"
         className={`chip ${geofenceFilter === 'oor' ? 'on' : ''}`}
         onClick={() => setGeofenceFilter('oor')}
-        style={{ fontSize: 12 }}
+        style={{ fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 4 }}
       >
-        ⚠️ {t('خارج النطاق')}
+        <AlertTriangle size={13} /> {t('خارج النطاق')}
       </button>
     </div>
 

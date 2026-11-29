@@ -294,11 +294,10 @@ export default function AdminShelfShare() {
                 padding: '6px 14px',
                 fontSize: 13,
                 fontWeight: 600,
-                border: 'none',
+                border: viewMode === 'analytics' ? '1px solid #CBD5E1' : '1px solid transparent',
                 borderRadius: 8,
                 background: viewMode === 'analytics' ? '#fff' : 'transparent',
                 color: viewMode === 'analytics' ? '#0F172A' : '#64748B',
-                boxShadow: viewMode === 'analytics' ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
                 cursor: 'pointer',
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -315,11 +314,10 @@ export default function AdminShelfShare() {
                 padding: '6px 14px',
                 fontSize: 13,
                 fontWeight: 600,
-                border: 'none',
+                border: viewMode === 'table' ? '1px solid #CBD5E1' : '1px solid transparent',
                 borderRadius: 8,
                 background: viewMode === 'table' ? '#fff' : 'transparent',
                 color: viewMode === 'table' ? '#0F172A' : '#64748B',
-                boxShadow: viewMode === 'table' ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
                 cursor: 'pointer',
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -912,7 +910,6 @@ export default function AdminShelfShare() {
                               cursor: 'pointer',
                               position: 'relative',
                               border: '1px solid #CBD5E1',
-                              boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
                             }}
                             title={t('عرض الصورة')}
                           >

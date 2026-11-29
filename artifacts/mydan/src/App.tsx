@@ -49,6 +49,9 @@ const AdminReports = lazy(IS_ANDROID ? noAdmin : () => import('@/admin/AdminRepo
 const AdminLiveMap = lazy(IS_ANDROID ? noAdmin : () => import('@/admin/AdminLiveMap'));
 const AdminARAgeing = lazy(IS_ANDROID ? noAdmin : () => import('@/admin/AdminARAgeing'));
 const AdminCollections = lazy(IS_ANDROID ? noAdmin : () => import('@/admin/AdminCollections'));
+const AdminPriceList = lazy(IS_ANDROID ? noAdmin : () => import('@/admin/AdminPriceList'));
+const AdminBeatPlanning = lazy(IS_ANDROID ? noAdmin : () => import('@/admin/AdminBeatPlanning'));
+const AdminRoutes = lazy(IS_ANDROID ? noAdmin : () => import('@/admin/AdminRoutes'));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -81,6 +84,9 @@ function App() {
                         <Route path="branches" element={<AdminBranches />} />
                         <Route path="customers" element={<AdminCustomers />} />
                         <Route path="products" element={<AdminProducts />} />
+                        <Route path="price-list" element={<AdminPriceList />} />
+                        <Route path="beat-plans" element={<AdminBeatPlanning />} />
+                        <Route path="routes" element={<AdminRoutes />} />
                         <Route path="ar-ageing" element={<AdminARAgeing />} />
                         <Route path="collections" element={<AdminCollections />} />
                         <Route path="targets" element={<AdminTargets />} />

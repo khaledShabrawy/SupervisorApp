@@ -1,7 +1,7 @@
 import { VerificationError } from '@/components/VerificationError';
-import { Suspense, useCallback, useEffect } from 'react';
+import { Suspense, useCallback, useEffect, useState } from 'react';
 import { Navigate, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { BarChart3, Bell, Building2, Camera, ClipboardList, Download, FileText, GraduationCap, Home, Landmark, LogOut, MapPin, Package, PieChart, ScanSearch, Settings2, ShieldCheck, ShoppingCart, Store, Target, Users } from '@/components/Icons';
+import { BarChart3, Bell, Building2, Calendar, Camera, ChevronDown, ClipboardList, Download, FileText, GraduationCap, Home, Landmark, LogOut, MapPin, Package, PieChart, Route, ScanSearch, Settings2, ShieldCheck, ShoppingCart, Store, Tag, Target, Users } from '@/components/Icons';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAppSettings } from '@/contexts/AppSettingsContext';
 import { canAdminPanel } from '@/lib/policy';
@@ -21,8 +21,11 @@ export const ADMIN_NAV = [
   { to: '/admin/users', label: t('المستخدمين'), icon: Users },
   { to: '/admin/companies', label: t('الشركات'), icon: Building2, superAdminOnly: true },
   { to: '/admin/branches', label: t('الفروع'), icon: MapPin },
+  { to: '/admin/routes', label: t('المسارات'), icon: Route },
+  { to: '/admin/beat-plans', label: t('خطط الزيارات'), icon: Calendar },
   { to: '/admin/customers', label: t('العملاء'), icon: Store },
   { to: '/admin/products', label: t('المنتجات'), icon: Package },
+  { to: '/admin/price-list', label: t('قوائم الأسعار'), icon: Tag },
   { to: '/admin/ar-ageing', label: t('الذمم المدينة'), icon: Landmark },
   { to: '/admin/collections', label: t('التحصيلات'), icon: ShoppingCart },
   { to: '/admin/targets', label: t('الأهداف'), icon: Target },
@@ -38,9 +41,10 @@ export const ADMIN_NAV = [
 ] as const;
 
 const ADMIN_NAV_GROUPS = [
-  { label: 'المتابعة والتقارير', paths: ['/admin','/admin/live-map','/admin/shelf-share','/admin/training','/admin/reports','/admin/field-surveys'] },
-  { label: 'الفرق والبيانات', paths: ['/admin/users','/admin/branches','/admin/customers','/admin/products','/admin/ar-ageing','/admin/collections','/admin/targets','/admin/assets','/admin/surveys','/admin/bulk-import','/admin/prospects'] },
-  { label: 'إعدادات النظام', paths: ['/admin/companies','/admin/notifications','/admin/settings','/admin/audit'] },
+  { label: 'وحدة المتابعة والتقارير', paths: ['/admin', '/admin/live-map', '/admin/shelf-share', '/admin/reports', '/admin/field-surveys'] },
+  { label: 'الوحدة التجارية والتحصيل', paths: ['/admin/products', '/admin/price-list', '/admin/ar-ageing', '/admin/collections', '/admin/targets'] },
+  { label: 'وحدة الميدان والعملاء', paths: ['/admin/users', '/admin/branches', '/admin/routes', '/admin/beat-plans', '/admin/customers', '/admin/prospects', '/admin/assets', '/admin/surveys', '/admin/training', '/admin/bulk-import'] },
+  { label: 'إعدادات النظام والحوكمة', paths: ['/admin/companies', '/admin/notifications', '/admin/settings', '/admin/audit'] },
 ];
 
 /** Auth + role gate for /admin/*; renders the desktop admin shell instead of the mobile one. */
@@ -49,7 +53,12 @@ export default function AdminLayout() {
   const subscription = useCompanySubscription();
   const s = useAppSettings();
   const { pathname } = useLocation();
+  const [openGroup, setOpenGroup] = useState(() => ADMIN_NAV_GROUPS.findIndex(group => group.paths.includes(pathname)));
   const logout = useCallback(() => void signOut().catch((e: Error) => notify(e.message, 'error')), [signOut]);
+  useEffect(() => {
+    const group = ADMIN_NAV_GROUPS.findIndex(item => item.paths.includes(pathname));
+    if (group !== -1) setOpenGroup(group);
+  }, [pathname]);
   useEffect(() => {
     const page = ADMIN_NAV.find((n) => n.to === pathname)?.label ?? t('الإدارة');
     document.title = `${page} | ${t('إدارة {app}', { app: s.app_name })}`;
@@ -80,22 +89,27 @@ export default function AdminLayout() {
         <span className="adm-lang-mobile"><LanguageToggle /></span>
       </div>
       <nav className="adm-nav" aria-label={t('قائمة الإدارة')}>
-        {ADMIN_NAV_GROUPS.map(group => <section className="adm-nav-group" key={group.label} aria-label={t(group.label)}>
-          <div className="adm-nav-group-label">{t(group.label)}</div>
+        {ADMIN_NAV_GROUPS.map((group, index) => <section className="adm-nav-group" key={group.label}>
+          <button type="button" className="adm-nav-group-toggle" aria-expanded={openGroup === index}
+            aria-controls={`admin-group-${index}`} onClick={() => setOpenGroup(openGroup === index ? -1 : index)}>
+            <span>{t(group.label)}</span><ChevronDown size={17} />
+          </button>
+          <div id={`admin-group-${index}`} className="adm-nav-group-items" hidden={openGroup !== index}>
           {ADMIN_NAV.filter(item => group.paths.includes(item.to))
             .filter(item => !('superAdminOnly' in item) || supervisor?.role === 'super_admin')
             .map(({ to, label, icon: Icon, ...rest }) => <NavLink key={to} to={to} end={'end' in rest}
               data-testid={`admin-nav-${to.split('/').pop()}`}><Icon size={18} />{label}</NavLink>)}
+          </div>
         </section>)}
       </nav>
       {/* صف ثابت على الموبايل — دائماً مرئي بدون تمرير */}
       <div className="adm-mobile-actions">
         <NavLink to="/" className="adm-mobile-btn adm-mobile-back"><Home size={16} />{t('الرئيسية')}</NavLink>
-        <button className="adm-mobile-btn adm-mobile-logout" onClick={logout}><LogOut size={16} />{t('تسجيل الخروج')}</button>
+        <button type="button" className="adm-mobile-btn adm-mobile-logout" onClick={logout}><LogOut size={16} />{t('تسجيل الخروج')}</button>
       </div>
       <div className="adm-foot">
         <LanguageToggle className="lang-toggle" verbose />
-        <button className="logout-btn" onClick={logout}><LogOut size={18} />{t('تسجيل الخروج')}</button>
+        <button type="button" className="logout-btn" onClick={logout}><LogOut size={18} />{t('تسجيل الخروج')}</button>
       </div>
     </aside>
     <main className="adm-main">

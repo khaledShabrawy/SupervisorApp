@@ -31,7 +31,8 @@ type Scope = ReturnType<typeof useScope>;
 const fail = (message: string, error: { message?: string } | null): never => {
   throw new Error(error?.message ? `${message} (${error.message})` : message);
 };
-const requireAdmin = (sc: Scope) => { if (!sc.isAdmin) throw new Error('هذه العملية للمدراء فقط.'); };
+const requireAdmin = (sc: Scope) => { if (!sc.isAdmin) throw new Error(t('هذه العملية للمدراء فقط.')); };
+const canViewAdminPanel = (sc: Scope) => sc.isAdmin || sc.supervisor.role === 'senior_supervisor';
 const invalidate = (qc: ReturnType<typeof useQueryClient>, sc: Scope, ...names: string[]) =>
   Promise.all(names.map((n) => qc.invalidateQueries({ queryKey: [...sc.base, n] })));
 
@@ -54,7 +55,7 @@ export function useAdminKpis(filters?: AdminKpiFilters) {
 
   return useQuery({
     queryKey: [...sc.base, 'admin-kpis', dateFrom, dateTo, regionId, branchId, supervisorId],
-    enabled: sc.isAdmin,
+    enabled: canViewAdminPanel(sc),
     retry: 1,
     queryFn: async ({ signal }) => {
       // 1. Resolve supervisor IDs matching branch/region filters
@@ -857,22 +858,24 @@ export interface AgeingRow {
   supervisor_code: string | null;
   branch_name: string | null;
 }
-export function useARAgeing(filters?: { supervisorId?: string; branchName?: string; searchCustomer?: string }) {
+export function useARAgeing(filters?: { supervisorId?: string; branchName?: string; allowedBranches?: string[]; searchCustomer?: string }) {
   const sc = useScope();
   return useQuery({
-    queryKey: [...sc.base, 'ar-ageing', filters?.supervisorId ?? 'all', filters?.branchName ?? 'all', filters?.searchCustomer ?? ''],
-    enabled: sc.isAdmin,
+    queryKey: [...sc.base, 'ar-ageing', filters?.supervisorId ?? 'all', filters?.branchName ?? 'all', filters?.allowedBranches?.join(',') ?? '', filters?.searchCustomer ?? ''],
+    enabled: canViewAdminPanel(sc),
     retry: 1,
     queryFn: async ({ signal }) => {
+      if (filters?.allowedBranches && filters.allowedBranches.length === 0) return [] as AgeingRow[];
       let q = supabase.from('vw_customer_aging').select(
         'id,company_id,customer_id,customer_name,customer_class,credit_limit,trans_type,ref_id,amount,outstanding,due_date,aging_days,aging_bucket,supervisor_id,supervisor_name,supervisor_code,branch_name'
       ).eq('company_id', sc.companyId);
       if (filters?.supervisorId && filters.supervisorId !== 'all') q = q.eq('supervisor_id', filters.supervisorId);
       if (filters?.branchName && filters.branchName !== 'all') q = q.eq('branch_name', filters.branchName);
+      else if (filters?.allowedBranches && filters.allowedBranches.length > 0) q = q.in('branch_name', filters.allowedBranches);
       const term = filters?.searchCustomer?.trim().replace(/[%,()]/g, '') ?? '';
       if (term) q = q.ilike('customer_name', `%${term}%`);
       const { data, error } = await q.order('aging_days', { ascending: false, nullsFirst: false }).limit(500).abortSignal(signal);
-      if (error) fail('تعذر تحميل بيانات الذمم.', error);
+      if (error) fail(t('تعذر تحميل بيانات الذمم.'), error);
       return (data ?? []) as AgeingRow[];
     },
   });
@@ -887,17 +890,14 @@ export function useAgeingSummary(filters?: { supervisorId?: string; branchName?:
   const sc = useScope();
   return useQuery({
     queryKey: [...sc.base, 'ar-ageing-summary', filters?.supervisorId ?? 'all', filters?.branchName ?? 'all'],
-    enabled: sc.isAdmin,
+    enabled: canViewAdminPanel(sc),
     retry: 1,
     queryFn: async () => {
       const { data, error } = await supabase.rpc('get_ar_ageing_summary', {
         p_supervisor_id: filters?.supervisorId ?? null,
         p_branch_name:   filters?.branchName   ?? null,
       });
-      if (error) {
-        // RPC not yet deployed — fallback to empty (view totals already computed client-side from first 500 rows)
-        return [] as AgeingSummaryRow[];
-      }
+      if (error) fail(t('تعذر تحميل إجمالي الذمم.'), error);
       return (data ?? []) as AgeingSummaryRow[];
     },
   });
@@ -922,26 +922,28 @@ export interface CollectionRow {
   customers: { name: string } | null;
   supervisors: { full_name: string } | null;
 }
-export function useCollections(filters?: { supervisorId?: string; paymentType?: number; dateFrom?: string; dateTo?: string; status?: string }) {
+export function useCollections(filters?: { supervisorId?: string; allowedSupervisorIds?: string[]; paymentType?: number; dateFrom?: string; dateTo?: string; status?: string }) {
   const sc = useScope();
   return usePaged<CollectionRow>(
     sc,
     'collections',
-    [filters?.supervisorId ?? 'all', String(filters?.paymentType ?? 'all'), filters?.dateFrom ?? '', filters?.dateTo ?? '', filters?.status ?? 'all'],
+    [filters?.supervisorId ?? 'all', filters?.allowedSupervisorIds?.join(',') ?? '', String(filters?.paymentType ?? 'all'), filters?.dateFrom ?? '', filters?.dateTo ?? '', filters?.status ?? 'all'],
     async (from, to, signal) => {
+      if (filters?.allowedSupervisorIds && filters.allowedSupervisorIds.length === 0) return [] as CollectionRow[];
       let q = supabase.from('collections')
         .select('id,collection_no,invoice_id,customer_id,supervisor_id,payment_type,amount,cheque_no,cheque_bank,cheque_date,collection_date,status,notes,created_at,customers(name),supervisors(full_name)')
         .eq('company_id', sc.companyId);
       if (filters?.supervisorId && filters.supervisorId !== 'all') q = q.eq('supervisor_id', filters.supervisorId);
+      else if (filters?.allowedSupervisorIds && filters.allowedSupervisorIds.length > 0) q = q.in('supervisor_id', filters.allowedSupervisorIds);
       if (filters?.paymentType) q = q.eq('payment_type', filters.paymentType);
       if (filters?.dateFrom) q = q.gte('collection_date', filters.dateFrom);
       if (filters?.dateTo) q = q.lte('collection_date', filters.dateTo);
       if (filters?.status && filters.status !== 'all') q = q.eq('status', filters.status);
       const { data, error } = await q.order('collection_date', { ascending: false }).order('created_at', { ascending: false }).range(from, to).abortSignal(signal);
-      if (error) fail('تعذر تحميل التحصيلات.', error);
+      if (error) fail(t('تعذر تحميل التحصيلات.'), error);
       return (data ?? []) as unknown as CollectionRow[];
     },
-    sc.isAdmin
+    canViewAdminPanel(sc)
   );
 }
 
@@ -962,12 +964,12 @@ export function useCreateCollection() {
       notes?: string;
     }) => {
       requireAdmin(sc);
-      if (!input.collection_no.trim()) throw new Error('رقم التحصيل مطلوب.');
-      if (!input.customer_id) throw new Error('العميل مطلوب.');
-      if (!input.supervisor_id) throw new Error('المشرف مطلوب.');
-      if (input.amount <= 0) throw new Error('المبلغ يجب أن يكون أكبر من صفر.');
-      if (![1, 2, 3].includes(input.payment_type)) throw new Error('نوع الدفع غير صالح.');
-      if (input.payment_type === 2 && !input.cheque_no?.trim()) throw new Error('رقم الشيك مطلوب لطريقة الدفع بالشيك.');
+      if (!input.collection_no.trim()) throw new Error(t('رقم التحصيل مطلوب.'));
+      if (!input.customer_id) throw new Error(t('العميل مطلوب.'));
+      if (!input.supervisor_id) throw new Error(t('المشرف مطلوب.'));
+      if (!(input.amount > 0)) throw new Error(t('المبلغ يجب أن يكون أكبر من صفر.'));
+      if (![1, 2, 3].includes(input.payment_type)) throw new Error(t('نوع الدفع غير صالح.'));
+      if (input.payment_type === 2 && !input.cheque_no?.trim()) throw new Error(t('رقم الشيك مطلوب لطريقة الدفع بالشيك.'));
 
       // Single atomic RPC — both inserts in one Postgres transaction
       const { data: collId, error: rpcErr } = await supabase.rpc('create_collection_with_ledger', {
@@ -985,18 +987,36 @@ export function useCreateCollection() {
       });
       if (rpcErr) {
         const msg = rpcErr.message?.includes('duplicate') || rpcErr.message?.includes('23505')
-          ? 'رقم التحصيل مستخدم من قبل.'
+          ? t('رقم التحصيل مستخدم من قبل.')
           : rpcErr.message?.includes('غير مصرح')
-          ? 'غير مصرح لك بهذه العملية.'
-          : 'تعذر حفظ التحصيل.';
-        fail(msg, msg === 'تعذر حفظ التحصيل.' ? rpcErr : null);
+          ? t('غير مصرح لك بهذه العملية.')
+          : t('تعذر حفظ التحصيل.');
+        fail(msg, msg === t('تعذر حفظ التحصيل.') ? rpcErr : null);
       }
 
       return collId as string;
     },
     onSuccess: () => {
-      notify('✅ تم تسجيل التحصيل بنجاح', 'success');
-      void invalidate(qc, sc, 'collections', 'ar-ageing');
+      notify(t('تم تسجيل التحصيل بنجاح'), 'success');
+      void invalidate(qc, sc, 'collections', 'ar-ageing', 'ar-ageing-summary');
+    },
+    onError: (e: Error) => notify(e.message, 'error'),
+  });
+}
+
+export function useConfirmCollection() {
+  const sc = useScope(); const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (collectionId: string) => {
+      requireAdmin(sc);
+      const { error } = await supabase.rpc('confirm_collection_with_settlement', {
+        p_collection_id: collectionId,
+      });
+      if (error) fail(t('تعذر تأكيد التحصيل.'), error);
+    },
+    onSuccess: () => {
+      notify(t('تم تأكيد التحصيل وتسوية الرصيد'), 'success');
+      void invalidate(qc, sc, 'collections', 'ar-ageing', 'ar-ageing-summary');
     },
     onError: (e: Error) => notify(e.message, 'error'),
   });
@@ -1383,5 +1403,518 @@ export function useMarkAdminAlertRead() {
       void qc.invalidateQueries({ queryKey: ['admin-alerts'] });
     },
     onError: (e: Error) => notify(e.message, 'error'),
+  });
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Phase 4.3 — Price List Management
+   Tables: price_list, products (read-only join for product name)
+   ══════════════════════════════════════════════════════════════════════════ */
+
+export interface PriceListRow {
+  id: string;
+  company_id: string;
+  product_id: string;
+  customer_type: string;
+  unit_price: number;
+  min_quantity: number | null;
+  valid_from: string | null;
+  valid_to: string | null;
+  is_active: boolean;
+  /* joined */
+  products: { name: string; sku_code: string | null; category: string | null } | null;
+}
+
+export function useAdminPriceList(search?: string, customerType?: string, activeOnly?: boolean) {
+  const sc = useScope();
+  return useQuery<PriceListRow[]>({
+    queryKey: [...sc.base, 'price-list', search, customerType, activeOnly],
+    queryFn: async () => {
+      let q = (supabase.from('price_list') as any)
+        .select('id,company_id,product_id,customer_type,unit_price,min_quantity,valid_from,valid_to,is_active,products(name,sku_code,category)')
+        .eq('company_id', sc.companyId)
+        .order('customer_type')
+        .limit(500);
+      if (activeOnly) q = q.eq('is_active', true);
+      if (customerType && customerType !== 'all') q = q.eq('customer_type', customerType);
+      const { data, error } = await q;
+      if (error) fail(t('تعذر تحميل قائمة الأسعار.'), error);
+      let rows = (data ?? []) as PriceListRow[];
+      if (search?.trim()) {
+        const term = search.trim().toLowerCase();
+        rows = rows.filter((r) =>
+          r.products?.name?.toLowerCase().includes(term) ||
+          (r.products?.sku_code ?? '').toLowerCase().includes(term) ||
+          r.customer_type.toLowerCase().includes(term)
+        );
+      }
+      return rows;
+    },
+    enabled: !!sc.companyId && canViewAdminPanel(sc),
+  });
+}
+
+export function useSavePriceEntry() {
+  const sc = useScope();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (p: {
+      id?: string; product_id: string; customer_type: string;
+      unit_price: number; min_quantity?: number | null;
+      valid_from?: string | null; valid_to?: string | null; is_active?: boolean;
+    }) => {
+      requireAdmin(sc);
+      if (!p.product_id) throw new Error(t('يجب اختيار المنتج.'));
+      if (!p.customer_type) throw new Error(t('يجب اختيار نوع العميل.'));
+      if (!(p.unit_price > 0)) throw new Error(t('السعر يجب أن يكون أكبر من صفر.'));
+      if (p.valid_from && p.valid_to && p.valid_to < p.valid_from) {
+        throw new Error(t('تاريخ النهاية يجب أن يكون بعد تاريخ البداية.'));
+      }
+      const values = {
+        product_id: p.product_id,
+        customer_type: p.customer_type,
+        unit_price: p.unit_price,
+        min_quantity: p.min_quantity ?? 1,
+        valid_from: p.valid_from || null,
+        valid_to: p.valid_to || null,
+        is_active: p.is_active ?? true,
+      };
+      const r = p.id
+        ? await supabase.from('price_list').update(values).eq('id', p.id).eq('company_id', sc.companyId).select('id')
+        : await supabase.from('price_list').insert({ ...values, company_id: sc.companyId }).select('id');
+      if (r.error) {
+        if (r.error.code === '23505') throw new Error(t('يوجد سعر بنفس المنتج ونوع العميل بالفعل.'));
+        fail(t('تعذر حفظ السعر.'), r.error);
+      }
+    },
+    onSuccess: () => { notify(t('تم حفظ السعر'), 'success'); void invalidate(qc, sc, 'price-list'); },
+    onError: (e: Error) => notify(e.message, 'error'),
+  });
+}
+
+export function useDeletePriceEntry() {
+  const sc = useScope();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      requireAdmin(sc);
+      const { error } = await supabase.from('price_list').delete().eq('id', id).eq('company_id', sc.companyId);
+      if (error) fail(t('تعذر حذف السعر.'), error);
+    },
+    onSuccess: () => { notify(t('تم حذف السعر'), 'success'); void invalidate(qc, sc, 'price-list'); },
+    onError: (e: Error) => notify(e.message, 'error'),
+  });
+}
+
+export function useTogglePriceActive() {
+  const sc = useScope();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, is_active }: { id: string; is_active: boolean }) => {
+      requireAdmin(sc);
+      const { error } = await supabase.from('price_list').update({ is_active }).eq('id', id).eq('company_id', sc.companyId);
+      if (error) fail(t('تعذر تحديث حالة السعر.'), error);
+    },
+    onSuccess: () => void invalidate(qc, sc, 'price-list'),
+    onError: (e: Error) => notify(e.message, 'error'),
+  });
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Phase 4.4 — Beat Plan Management (JourneyPlan)
+   Table: beat_plans (day_of_week is GENERATED ALWAYS — never insert/update it)
+   ══════════════════════════════════════════════════════════════════════════ */
+
+export interface AdminBeatPlanRow {
+  id: string;
+  company_id: string;
+  supervisor_id: string;
+  plan_date: string;
+  day_of_week?: number | null;
+  customer_id?: string | null;
+  customer_ids_ordered: string[];
+  total_distance_km: number | null;
+  status: 'draft' | 'active' | 'completed';
+  created_at?: string | null;
+}
+
+export function useAdminBeatPlans(filters?: {
+  supervisorId?: string;
+  allowedSupervisorIds?: string[];
+  dateFrom?: string;
+  dateTo?: string;
+}) {
+  const sc = useScope();
+  return useQuery<AdminBeatPlanRow[]>({
+    queryKey: [
+      ...sc.base,
+      'beat-plans',
+      filters?.supervisorId ?? 'all',
+      filters?.allowedSupervisorIds?.join(',') ?? '',
+      filters?.dateFrom ?? '',
+      filters?.dateTo ?? '',
+    ],
+    enabled: !!sc.companyId && canViewAdminPanel(sc),
+    retry: 1,
+    queryFn: async ({ signal }) => {
+      if (filters?.allowedSupervisorIds && filters.allowedSupervisorIds.length === 0) {
+        return [] as AdminBeatPlanRow[];
+      }
+      let q = (supabase.from('beat_plans') as any)
+        .select('id,company_id,supervisor_id,plan_date,day_of_week,customer_id,customer_ids_ordered,total_distance_km,status,created_at')
+        .eq('company_id', sc.companyId);
+      if (filters?.supervisorId && filters.supervisorId !== 'all') {
+        q = q.eq('supervisor_id', filters.supervisorId);
+      } else if (filters?.allowedSupervisorIds && filters.allowedSupervisorIds.length > 0) {
+        q = q.in('supervisor_id', filters.allowedSupervisorIds);
+      }
+      if (filters?.dateFrom) q = q.gte('plan_date', filters.dateFrom);
+      if (filters?.dateTo) q = q.lte('plan_date', filters.dateTo);
+      const { data, error } = await q.order('plan_date').limit(500).abortSignal(signal);
+      if (error) fail(t('تعذر تحميل خطط الزيارات.'), error);
+      return ((data ?? []) as AdminBeatPlanRow[]).map((row) => ({
+        ...row,
+        customer_ids_ordered: Array.isArray(row.customer_ids_ordered)
+          ? row.customer_ids_ordered
+          : (row.customer_id ? [row.customer_id] : []),
+      }));
+    },
+  });
+}
+
+async function assertSupervisorInCallerScope(sc: Scope, supervisorId: string) {
+  const { data: target, error } = await supabase
+    .from('supervisors')
+    .select('id,company_id,branch_id')
+    .eq('id', supervisorId)
+    .eq('company_id', sc.companyId)
+    .single();
+  if (error || !target) throw new Error(t('المشرف المحدد غير موجود في هذه الشركة.'));
+  if ((sc.supervisor.role === 'branch_manager' || sc.supervisor.role === 'manager')) {
+    if (!sc.supervisor.branch_id || target.branch_id !== sc.supervisor.branch_id) {
+      throw new Error(t('لا تملك صلاحية تعديل خطط مشرفين خارج فرعك.'));
+    }
+  }
+}
+
+export function useSaveBeatPlan() {
+  const sc = useScope();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: {
+      id?: string;
+      supervisor_id: string;
+      plan_date: string;
+      customer_ids_ordered: string[];
+      total_distance_km?: number | null;
+      status?: 'draft' | 'active' | 'completed';
+    }) => {
+      requireAdmin(sc);
+      if (!input.supervisor_id) throw new Error(t('يجب اختيار المشرف.'));
+      if (!input.plan_date) throw new Error(t('تاريخ الخطة مطلوب.'));
+      await assertSupervisorInCallerScope(sc, input.supervisor_id);
+
+      const ordered = Array.from(new Set(input.customer_ids_ordered.filter(Boolean)));
+      const values = {
+        supervisor_id: input.supervisor_id,
+        plan_date: input.plan_date,
+        customer_id: ordered[0] ?? null,
+        customer_ids_ordered: ordered,
+        total_distance_km: input.total_distance_km ?? 0,
+        status: input.status ?? 'active',
+      };
+
+      const existing = input.id
+        ? { id: input.id }
+        : (await (supabase.from('beat_plans') as any)
+            .select('id')
+            .eq('company_id', sc.companyId)
+            .eq('supervisor_id', input.supervisor_id)
+            .eq('plan_date', input.plan_date)
+            .maybeSingle()).data;
+
+      const r = existing?.id
+        ? await (supabase.from('beat_plans') as any)
+            .update(values)
+            .eq('id', existing.id)
+            .eq('company_id', sc.companyId)
+            .select('id')
+        : await (supabase.from('beat_plans') as any)
+            .insert({ ...values, company_id: sc.companyId })
+            .select('id');
+      if (r.error) fail(t('تعذر حفظ خطة الزيارات.'), r.error);
+      if (!r.data?.length) throw new Error(t('لم يتم حفظ الخطة. تحقق من الصلاحيات.'));
+    },
+    onSuccess: () => {
+      notify(t('تم حفظ خطة الزيارات بنجاح'), 'success');
+      void invalidate(qc, sc, 'beat-plans');
+    },
+    onError: (e: Error) => notify(e.message, 'error'),
+  });
+}
+
+export function useDeleteBeatPlan() {
+  const sc = useScope();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (plan: Pick<AdminBeatPlanRow, 'id' | 'supervisor_id'>) => {
+      requireAdmin(sc);
+      await assertSupervisorInCallerScope(sc, plan.supervisor_id);
+      const { error } = await (supabase.from('beat_plans') as any)
+        .delete()
+        .eq('id', plan.id)
+        .eq('company_id', sc.companyId);
+      if (error) fail(t('تعذر حذف خطة اليوم.'), error);
+    },
+    onSuccess: () => {
+      notify(t('تم حذف خطة اليوم'), 'success');
+      void invalidate(qc, sc, 'beat-plans');
+    },
+    onError: (e: Error) => notify(e.message, 'error'),
+  });
+}
+
+export function useCopyBeatPlanWeek() {
+  const sc = useScope();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: {
+      supervisor_id: string;
+      sourceDates: string[];
+      targetDates: string[];
+    }) => {
+      requireAdmin(sc);
+      if (!input.supervisor_id) throw new Error(t('يجب اختيار المشرف.'));
+      await assertSupervisorInCallerScope(sc, input.supervisor_id);
+      if (input.sourceDates.length !== input.targetDates.length || input.sourceDates.length === 0) {
+        throw new Error(t('نطاق التواريخ غير صالح للنسخ.'));
+      }
+
+      const { data: srcRows, error: srcErr } = await (supabase.from('beat_plans') as any)
+        .select('plan_date,customer_id,customer_ids_ordered,total_distance_km,status')
+        .eq('company_id', sc.companyId)
+        .eq('supervisor_id', input.supervisor_id)
+        .in('plan_date', input.sourceDates);
+      if (srcErr) fail(t('تعذر قراءة خطط الأسبوع السابق.'), srcErr);
+      const byDate = new Map<string, AdminBeatPlanRow>((srcRows ?? []).map((r: AdminBeatPlanRow) => [r.plan_date, r]));
+
+      let copied = 0;
+      for (let i = 0; i < input.sourceDates.length; i++) {
+        const src = byDate.get(input.sourceDates[i]);
+        if (!src) continue;
+        const ordered = Array.isArray(src.customer_ids_ordered)
+          ? src.customer_ids_ordered
+          : (src.customer_id ? [src.customer_id] : []);
+        if (ordered.length === 0) continue;
+
+        const targetDate = input.targetDates[i];
+        const { data: existing } = await (supabase.from('beat_plans') as any)
+          .select('id')
+          .eq('company_id', sc.companyId)
+          .eq('supervisor_id', input.supervisor_id)
+          .eq('plan_date', targetDate)
+          .maybeSingle();
+
+        const payload = {
+          supervisor_id: input.supervisor_id,
+          plan_date: targetDate,
+          customer_id: ordered[0] ?? null,
+          customer_ids_ordered: ordered,
+          total_distance_km: src.total_distance_km ?? 0,
+          status: src.status === 'completed' ? 'active' : (src.status || 'active'),
+        };
+        const res = existing?.id
+          ? await (supabase.from('beat_plans') as any).update(payload).eq('id', existing.id).eq('company_id', sc.companyId).select('id')
+          : await (supabase.from('beat_plans') as any).insert({ ...payload, company_id: sc.companyId }).select('id');
+        if (res.error) fail(t('تعذر نسخ خطة الزيارات.'), res.error);
+        copied += 1;
+      }
+      if (copied === 0) throw new Error(t('لا توجد خطط محفوظة في الأسبوع السابق لنسخها.'));
+      return copied;
+    },
+    onSuccess: (n) => {
+      notify(t('تم نسخ خطط {n} أيام من الأسبوع السابق بنجاح', { n }), 'success');
+      void invalidate(qc, sc, 'beat-plans');
+    },
+    onError: (e: Error) => notify(e.message, 'error'),
+  });
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Phase 4.5 — Routes Management (HH_Route)
+   Table: routes (created in Phase 2A migration 20261124000001)
+   ══════════════════════════════════════════════════════════════════════════ */
+
+export interface AdminRouteRow {
+  id: string;
+  company_id: string;
+  route_code: string;
+  name_ar: string;
+  name_en: string | null;
+  branch_id: string | null;
+  channel: string | null;
+  planned_customers: number | null;
+  planned_visits: number | null;
+  is_active: boolean;
+  created_at?: string | null;
+  branches?: { name: string } | null;
+}
+
+export function isMissingPhase2ATable(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err ?? '');
+  return /42P01|PGRST205|does not exist|schema cache/i.test(msg);
+}
+
+export function useAdminRoutes(filters?: { branchId?: string; allowedBranchIds?: string[]; channel?: string; activeOnly?: boolean }) {
+  const sc = useScope();
+  return useQuery<AdminRouteRow[]>({
+    queryKey: [
+      ...sc.base,
+      'routes',
+      filters?.branchId ?? 'all',
+      filters?.allowedBranchIds?.join(',') ?? '',
+      filters?.channel ?? 'all',
+      String(filters?.activeOnly ?? false),
+    ],
+    enabled: !!sc.companyId && canViewAdminPanel(sc),
+    retry: 1,
+    queryFn: async ({ signal }) => {
+      if (filters?.allowedBranchIds && filters.allowedBranchIds.length === 0) {
+        return [] as AdminRouteRow[];
+      }
+      let q = (supabase.from('routes') as any)
+        .select('id,company_id,route_code,name_ar,name_en,branch_id,channel,planned_customers,planned_visits,is_active,created_at,branches(name)')
+        .eq('company_id', sc.companyId);
+      if (filters?.branchId && filters.branchId !== 'all') {
+        q = q.eq('branch_id', filters.branchId);
+      } else if (filters?.allowedBranchIds && filters.allowedBranchIds.length > 0) {
+        q = q.in('branch_id', filters.allowedBranchIds);
+      }
+      if (filters?.channel && filters.channel !== 'all') q = q.eq('channel', filters.channel);
+      if (filters?.activeOnly) q = q.eq('is_active', true);
+      const { data, error } = await q.order('route_code').limit(500).abortSignal(signal);
+      if (error) fail(t('تعذر تحميل المسارات.'), error);
+      return (data ?? []) as AdminRouteRow[];
+    },
+  });
+}
+
+export function useSaveRoute() {
+  const sc = useScope();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: {
+      id?: string;
+      route_code: string;
+      name_ar: string;
+      name_en?: string | null;
+      branch_id?: string | null;
+      channel?: string | null;
+      planned_customers?: number | null;
+      planned_visits?: number | null;
+      is_active?: boolean;
+    }) => {
+      requireAdmin(sc);
+      if (!input.route_code.trim()) throw new Error(t('كود المسار مطلوب.'));
+      if (!input.name_ar.trim()) throw new Error(t('اسم المسار مطلوب.'));
+      const effectiveBranchId =
+        (sc.supervisor.role === 'branch_manager' || sc.supervisor.role === 'manager') && sc.supervisor.branch_id
+          ? sc.supervisor.branch_id
+          : (input.branch_id || null);
+
+      const values = {
+        route_code: input.route_code.trim(),
+        name_ar: input.name_ar.trim(),
+        name_en: input.name_en?.trim() || null,
+        branch_id: effectiveBranchId,
+        channel: input.channel?.trim() || null,
+        planned_customers: Math.max(0, Number(input.planned_customers) || 0),
+        planned_visits: Math.max(0, Number(input.planned_visits) || 0),
+        is_active: input.is_active ?? true,
+      };
+      const r = input.id
+        ? await (supabase.from('routes') as any).update(values).eq('id', input.id).eq('company_id', sc.companyId).select('id')
+        : await (supabase.from('routes') as any).insert({ ...values, company_id: sc.companyId }).select('id');
+      if (r.error) {
+        if (r.error.code === '23505') throw new Error(t('كود المسار مستخدم من قبل.'));
+        fail(t('تعذر حفظ المسار.'), r.error);
+      }
+      if (!r.data?.length) throw new Error(t('لم يتم حفظ المسار. تحقق من الصلاحيات.'));
+    },
+    onSuccess: () => {
+      notify(t('تم حفظ المسار بنجاح'), 'success');
+      void invalidate(qc, sc, 'routes');
+    },
+    onError: (e: Error) => notify(e.message, 'error'),
+  });
+}
+
+export function useToggleRouteActive() {
+  const sc = useScope();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, is_active }: { id: string; is_active: boolean }) => {
+      requireAdmin(sc);
+      const { error } = await (supabase.from('routes') as any)
+        .update({ is_active })
+        .eq('id', id)
+        .eq('company_id', sc.companyId);
+      if (error) fail(t('تعذر تحديث حالة المسار.'), error);
+    },
+    onSuccess: () => void invalidate(qc, sc, 'routes'),
+    onError: (e: Error) => notify(e.message, 'error'),
+  });
+}
+
+export function useDeleteRoute() {
+  const sc = useScope();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      requireAdmin(sc);
+      const { error } = await (supabase.from('routes') as any)
+        .delete()
+        .eq('id', id)
+        .eq('company_id', sc.companyId);
+      if (error) fail(t('تعذر حذف المسار.'), error);
+    },
+    onSuccess: () => {
+      notify(t('تم حذف المسار'), 'success');
+      void invalidate(qc, sc, 'routes');
+    },
+    onError: (e: Error) => notify(e.message, 'error'),
+  });
+}
+
+export interface BeatPlanCustomerOption {
+  id: string;
+  name: string;
+  customer_code: string | null;
+  customer_type: string | null;
+  address: string;
+  branch: string | null;
+  supervisor_id: string | null;
+  latitude: number | null;
+  longitude: number | null;
+}
+
+export function useBeatPlanCustomerPool() {
+  const sc = useScope();
+  return useQuery<BeatPlanCustomerOption[]>({
+    queryKey: [...sc.base, 'beat-plan-customers'],
+    enabled: !!sc.companyId && canViewAdminPanel(sc),
+    staleTime: 120_000,
+    queryFn: async ({ signal }) => {
+      const { data, error } = await supabase
+        .from('customers')
+        .select('id,name,customer_code,customer_type,address,branch,supervisor_id,latitude,longitude')
+        .eq('company_id', sc.companyId)
+        .eq('is_active', true)
+        .order('name')
+        .limit(1000)
+        .abortSignal(signal);
+      if (error) fail(t('تعذر تحميل قائمة العملاء لبناء الخطة.'), error);
+      return (data ?? []) as BeatPlanCustomerOption[];
+    },
   });
 }

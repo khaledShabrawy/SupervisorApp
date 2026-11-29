@@ -1,7 +1,7 @@
 import { VerificationError } from '@/components/VerificationError';
 import { Suspense, useCallback, useEffect, type ReactNode } from 'react';
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowRight, Bell, LogOut, Settings2 } from '@/components/Icons';
+import { ArrowRight, Bell, LogOut, Settings2, ShieldAlert } from '@/components/Icons';
 import { useUnreadCount } from '@/lib/data';
 import { num } from '@/lib/format';
 import { useQueryClient } from '@tanstack/react-query';
@@ -24,10 +24,12 @@ const IS_ANDROID = import.meta.env.VITE_PLATFORM === 'android';
 function DeviceLockedView({ registeredDeviceId, currentDeviceId }: { registeredDeviceId: string; currentDeviceId: string }) {
   const { signOut, supervisor } = useAuth();
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20, background: '#F8FAFC' }}>
-      <div className="card col" style={{ maxWidth: 460, textAlign: 'center', gap: 16, padding: 28, borderRadius: 16, boxShadow: '0 10px 25px -5px rgba(0,0,0,0.1)' }}>
-        <div style={{ fontSize: 54 }}>🔒</div>
-        <h2 style={{ margin: 0, color: '#EF4444', fontSize: 20 }}>{t('هذا الحساب مرتبط بجهاز آخر')}</h2>
+    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20, background: '#F4F6F9' }}>
+      <div className="card col" style={{ maxWidth: 460, textAlign: 'center', gap: 16, padding: 28, borderRadius: 16, border: '1px solid #E2E8F0' }}>
+        <div style={{ width: 56, height: 56, margin: '0 auto', borderRadius: 14, background: '#FEF2F2', color: '#DC2626', display: 'grid', placeItems: 'center' }}>
+          <ShieldAlert size={30} />
+        </div>
+        <h2 style={{ margin: 0, color: '#DC2626', fontSize: 20 }}>{t('هذا الحساب مرتبط بجهاز آخر')}</h2>
         <p className="muted" style={{ lineHeight: 1.6, fontSize: 14 }}>
           {t('حساب المشرف ({name}) مقترن بجهاز عمل مصرح به سابقاً. لأسباب أمنية ومنع التلاعب الميداني، يُحظر تسجيل الدخول من أكثر من جهاز هاتف.', { name: supervisor?.full_name || '' })}
         </p>
@@ -38,7 +40,7 @@ function DeviceLockedView({ registeredDeviceId, currentDeviceId }: { registeredD
         <p style={{ fontSize: 13, color: '#64748B', margin: 0 }}>
           {t('يرجى التواصل مع إدارة الشركة أو مسؤول النظام لإلغاء ارتباط الجهاز السابق والسماح بالربط من جهازك الحالي.')}
         </p>
-        <button className="btn primary block" onClick={() => void signOut()} style={{ marginTop: 8 }}>
+        <button type="button" className="btn primary block" onClick={() => void signOut()} style={{ marginTop: 8 }}>
           {t('تسجيل الخروج')}
         </button>
       </div>
@@ -119,7 +121,7 @@ function Shell() {
     <header className="topbar">
       {home || ['/visits', '/customers', '/targets', '/notifications'].includes(pathname)
         ? (s.logo_url ? <img className="logo" src={s.logo_url} alt={s.app_name} loading="lazy" /> : <span className="logo">{s.app_name.slice(0, 1)}</span>)
-        : <button className="icon-btn" aria-label={t('رجوع')} onClick={goBack}><ArrowRight className="flip-ltr" /></button>}
+        : <button type="button" className="icon-btn" aria-label={t('رجوع')} onClick={goBack}><ArrowRight className="flip-ltr" /></button>}
       <h1>
         <span className="header-brand">{s.app_name}</span>
         <small>
@@ -132,13 +134,13 @@ function Shell() {
         </small>
       </h1>
       <LanguageToggle />
-      <button className="icon-btn" aria-label={t('الإشعارات')} data-testid="button-notifications" onClick={goNotifications}>
+      <button type="button" className="icon-btn" aria-label={t('الإشعارات')} data-testid="button-notifications" onClick={goNotifications}>
         <Bell size={21} />
         {unread.isError ? <span className="dot" aria-label={t('تعذر قراءة عدد الإشعارات')}>!</span>
           : unread.data != null && unread.data > 0 && <span className="dot">{unread.data > 99 ? '99+' : num(unread.data)}</span>}
       </button>
-      {!IS_ANDROID && admin && <button className="icon-btn" aria-label={t('الإدارة')} aria-current={pathname === '/admin' ? 'page' : undefined} data-testid="button-admin" onClick={goAdmin}><Settings2 /></button>}
-      <button className="icon-btn logout-btn" aria-label={t('تسجيل الخروج')} data-testid="button-logout"
+      {!IS_ANDROID && admin && <button type="button" className="icon-btn" aria-label={t('الإدارة')} aria-current={pathname === '/admin' ? 'page' : undefined} data-testid="button-admin" onClick={goAdmin}><Settings2 /></button>}
+      <button type="button" className="icon-btn logout-btn" aria-label={t('تسجيل الخروج')} data-testid="button-logout"
         onClick={logout}><LogOut /></button>
     </header>
     <SyncActionBar />

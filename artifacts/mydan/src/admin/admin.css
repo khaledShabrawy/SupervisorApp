@@ -62,9 +62,11 @@
 
 .adm-nav {
   display: flex;
+  flex-direction: column;
   gap: 6px;
-  overflow-x: auto;
-  scrollbar-width: none;
+  max-height: min(50dvh, 360px);
+  overflow-y: auto;
+  overflow-x: hidden;
 }
 
 .adm-nav a {
@@ -553,6 +555,7 @@
     overflow-y: auto;
     overflow-x: hidden;
     flex: 1;
+    max-height: none;
     scrollbar-width: thin;
     scrollbar-color: rgba(148, 163, 184, 0.2) transparent;
     padding-bottom: 12px;
@@ -633,13 +636,133 @@
   }
 }
 
-.adm-nav-group { display: flex; flex-direction: column; gap: 2px; }
-.adm-nav-group-label {
-  color: #64748B;
-  font-size: 11px;
+/* ── adm-field: shared form input / select inside admin modals ── */
+.adm-field {
+  width: 100%;
+  min-height: 38px;
+  padding: 6px 11px;
+  font-size: 13.5px;
+  font-family: inherit;
+  border-radius: 8px;
+  border: 1px solid #CBD5E1;
+  background: #FFFFFF;
+  color: #0F172A;
+  box-shadow: none;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
+  box-sizing: border-box;
+}
+.adm-field:focus {
+  outline: none;
+  border-color: #1A56DB;
+  box-shadow: 0 0 0 3px rgba(26, 86, 219, 0.12);
+}
+
+/* ── adm-bucket-card: AR Aging bucket summary tiles ── */
+.adm-bucket-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 2px solid transparent;
+  cursor: pointer;
+  text-align: start;
+  font-family: inherit;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease;
+  user-select: none;
+}
+.adm-bucket-card:hover { transform: translateY(-1px); }
+.adm-bucket-card.active { border-color: #1A56DB; box-shadow: 0 4px 16px rgba(26, 86, 219, 0.14); }
+.adm-bucket-card__label  { font-size: 11.5px; font-weight: 600; opacity: 0.75; }
+.adm-bucket-card__amount { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.adm-bucket-card__count  { font-size: 11px; opacity: 0.65; margin-top: 2px; }
+
+.adm-nav-group { display: flex; flex-direction: column; gap: 3px; }
+.adm-nav-group-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 11px;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  border-radius: 8px;
+  background: rgba(148, 163, 184, 0.08);
+  color: #CBD5E1;
+  text-align: start;
+  font: inherit;
+  font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  padding: 12px 10px 4px;
+  cursor: pointer;
+}
+.adm-nav-group-toggle:hover, .adm-nav-group-toggle[aria-expanded="true"] { background: rgba(148, 163, 184, 0.16); color: #fff; }
+.adm-nav-group-toggle svg { flex: none; transition: transform 0.15s ease; }
+.adm-nav-group-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+.adm-nav-group-toggle:focus-visible { outline: 2px solid #93C5FD; outline-offset: 2px; }
+.adm-nav-group-items:not([hidden]) { display: flex; flex-direction: column; gap: 2px; padding-inline-start: 9px; border-inline-start: 1px solid rgba(148, 163, 184, 0.22); }
+
+/* ── Salesbuzz As Modules: section header & modular cards ── */
+.adm-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.adm-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.adm-quick-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 12px;
+}
+
+.adm-quick-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+  text-align: start;
+  cursor: pointer;
+  font: inherit;
+  color: #0F172A;
+  transition: border-color 0.14s ease, transform 0.12s ease;
+}
+
+.adm-quick-card:hover {
+  border-color: #1A56DB;
+  transform: translateY(-1px);
+}
+
+.adm-week-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
+  align-items: stretch;
+}
+
+.adm-day-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.adm-day-card.today {
+  border-color: #1A56DB;
 }
 
 @media (prefers-reduced-motion: reduce) {

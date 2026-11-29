@@ -3,6 +3,7 @@ import {
   GraduationCap, Plus, Video, FileText, Upload, CheckCircle2,
   BarChart3, Users, Clock, Award, Trash2, Pencil, Play
 } from '@/components/Icons';
+import { useDialogFocus } from '@/hooks/useDialogFocus';
 import {
   useAdminCourses, useSaveCourse, useSaveLesson,
   useUploadTrainingFile, useTrainingAnalytics,
@@ -67,6 +68,8 @@ export default function AdminTraining() {
 
   const [uploadingVideo, setUploadingVideo] = useState(false);
   const [uploadingPdf, setUploadingPdf] = useState(false);
+  const courseDialogRef = useDialogFocus(showCourseModal, () => setShowCourseModal(false));
+  const lessonDialogRef = useDialogFocus(showLessonModal, () => setShowLessonModal(false));
 
   // Open course form
   const openNewCourse = useCallback(() => {
@@ -167,23 +170,24 @@ export default function AdminTraining() {
   };
 
   return (
-    <div className="adm-page" style={{ padding: 24, maxWidth: 1200, margin: 'auto' }}>
+    <section className="adm-section">
       {/* Page Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
+      <div className="adm-section-header">
         <div>
-          <h1 style={{ margin: '0 0 6px', fontSize: 22, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 10, color: '#0F172A' }}>
-            <GraduationCap size={24} color="#0369A1" /> {t('أكاديمية ميدان والجدارات البيعية (Sales Capability)')}
-          </h1>
-          <p style={{ margin: 0, color: '#64748B', fontSize: 13.5 }}>
+          <h2 style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <GraduationCap size={22} color="#1A56DB" /> {t('أكاديمية ميدان والجدارات البيعية (Sales Capability)')}
+          </h2>
+          <p className="muted" style={{ margin: '4px 0 0', fontSize: 13 }}>
             {t('منصة رفع وإدارة الفيديوهات التدريبية بنمط Udemy/Coursera ومتابعة نسب إنجاز المشرفين الميدانيين.')}
           </p>
         </div>
 
         {activeTab === 'content' && (
           <button
+            type="button"
             onClick={openNewCourse}
-            className="btn"
-            style={{ display: 'flex', alignItems: 'center', gap: 8, background: '#0369A1', color: '#fff', borderRadius: 8 }}
+            className="btn primary"
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}
           >
             <Plus size={18} /> {t('إضافة مسار تدريبي جديد')}
           </button>
@@ -193,6 +197,7 @@ export default function AdminTraining() {
       {/* Tabs */}
       <div style={{ display: 'flex', gap: 12, borderBottom: '1px solid #E2E8F0', marginBottom: 24 }}>
         <button
+          type="button"
           onClick={() => setActiveTab('content')}
           style={{
             padding: '10px 18px',
@@ -211,6 +216,7 @@ export default function AdminTraining() {
           <Video size={18} /> {t('إدارة المحتوى والفيديوهات')}
         </button>
         <button
+          type="button"
           onClick={() => setActiveTab('analytics')}
           style={{
             padding: '10px 18px',
@@ -372,7 +378,7 @@ export default function AdminTraining() {
 
               {/* Supervisors Table */}
               <div className="card" style={{ overflowX: 'auto', padding: 0, borderRadius: 12 }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'right', fontSize: 14 }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'start', fontSize: 14 }}>
                   <thead>
                     <tr style={{ background: '#F8FAFC', borderBottom: '2px solid #E2E8F0', color: '#475569' }}>
                       <th style={{ padding: '12px 16px' }}>{t('اسم المشرف')}</th>
@@ -432,8 +438,8 @@ export default function AdminTraining() {
 
       {/* MODAL 1: Create/Edit Course */}
       {showCourseModal && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 16 }}>
-          <div className="card" style={{ width: '100%', maxWidth: 500, borderRadius: 16 }}>
+        <div className="adm-modal-bg" onClick={() => setShowCourseModal(false)} style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 16 }}>
+          <div ref={courseDialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('إضافة مسار تدريبي جديد')} onClick={(e) => e.stopPropagation()} className="card" style={{ width: '100%', maxWidth: 500, borderRadius: 16 }}>
             <h3 style={{ margin: '0 0 16px', fontSize: 18 }}>{t('إضافة مسار تدريبي جديد')}</h3>
             <form onSubmit={submitCourse} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div>
@@ -526,8 +532,8 @@ export default function AdminTraining() {
 
       {/* MODAL 2: Create/Edit Lesson & Upload Video (Udemy style) */}
       {showLessonModal && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 16 }}>
-          <div className="card" style={{ width: '100%', maxWidth: 560, borderRadius: 16, maxHeight: '90vh', overflowY: 'auto' }}>
+        <div className="adm-modal-bg" onClick={() => setShowLessonModal(false)} style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 16 }}>
+          <div ref={lessonDialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('إضافة درس وفيديو تعليمي')} onClick={(e) => e.stopPropagation()} className="card" style={{ width: '100%', maxWidth: 560, borderRadius: 16, maxHeight: '90vh', overflowY: 'auto' }}>
             <h3 style={{ margin: '0 0 16px', fontSize: 18, display: 'flex', alignItems: 'center', gap: 8 }}>
               <Video size={20} color="#0369A1" /> {t('إضافة درس وفيديو تعليمي')}
             </h3>
@@ -657,7 +663,7 @@ export default function AdminTraining() {
                 <button type="button" onClick={() => setShowLessonModal(false)} className="btn ghost">
                   {t('إلغاء')}
                 </button>
-                <button type="submit" disabled={saveLesson.isPending || uploadingVideo} className="btn" style={{ background: '#0369A1', color: '#fff' }}>
+                <button type="submit" disabled={saveLesson.isPending || uploadingVideo} className="btn primary">
                   {saveLesson.isPending ? t('جاري الحفظ...') : t('حفظ ونشر الدرس')}
                 </button>
               </div>
@@ -665,6 +671,6 @@ export default function AdminTraining() {
           </div>
         </div>
       )}
-    </div>
+    </section>
   );
 }

@@ -115,7 +115,7 @@ export function AttendanceWidget() {
       >
         <CheckCircle2 size={20} />
         <span style={{ fontWeight: 600, fontSize: 14 }}>{t('تم إكمال يوم العمل اليوم')}</span>
-        <span style={{ marginRight: 'auto', fontSize: 12, opacity: 0.85 }}>
+        <span style={{ marginInlineStart: 'auto', fontSize: 12, opacity: 0.85, fontVariantNumeric: 'tabular-nums' }}>
           {fmtTime(att!.check_in_time)} — {fmtTime(att!.check_out_time)}
         </span>
       </div>
@@ -156,7 +156,7 @@ export function AttendanceWidget() {
           gap: 10,
           padding: '12px 16px',
           marginBottom: 8,
-          borderRight: '4px solid var(--color-warning,#F59E0B)',
+          borderInlineStart: '4px solid var(--color-warning,#F59E0B)',
         }}
       >
         <LogIn size={18} style={{ color: 'var(--color-warning,#F59E0B)', flexShrink: 0 }} />

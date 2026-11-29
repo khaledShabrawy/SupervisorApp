@@ -1,8 +1,10 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
+import { isMissingPhase2ATable } from '@/lib/admin-data';
 import { useScope } from '@/lib/data';
-import { BarChart3, Download, Plus, RefreshCw, Trash2, X } from '@/components/Icons';
+import { useDialogFocus } from '@/hooks/useDialogFocus';
+import { BarChart3, Download, Landmark, PieChart, Plus, RefreshCw, ShieldCheck, Store, Trash2, Users, X } from '@/components/Icons';
 import { exportToCsv } from '@/lib/csv-export';
 import EmptyState from '@/components/EmptyState';
 import { ErrorState } from '@/components/States';
@@ -11,14 +13,14 @@ import { t } from '@/i18n';
 // Column name aliases used to match filter fields against any view's columns
 const FILTER_ALIASES: Record<string, string[]> = {
   supervisor_code: ['supervisor_code', 'code'],
-  supervisor_name: ['supervisor_name', 'supervisor', 'name'],
+  supervisor_name: ['supervisor_name', 'full_name', 'supervisor', 'name'],
   branch:          ['branch', 'branch_name'],
   region:          ['region', 'region_name'],
-  date:            ['visit_date', 'attendance_date', 'audit_date', 'created_at', 'date', 'report_date'],
+  date:            ['visit_date', 'attendance_date', 'audit_date', 'due_date', 'month', 'created_at', 'date', 'report_date'],
 };
 
-function findCol(row: Record<string, unknown>, aliases: string[]): string | null {
-  for (const a of aliases) if (a in row) return a;
+function findColFromKeys(keys: Set<string>, aliases: string[]): string | null {
+  for (const a of aliases) if (keys.has(a)) return a;
   return null;
 }
 
@@ -37,12 +39,13 @@ const emptyFilters = (): ReportFilters => ({
 
 function applyFilters(rows: Row[], filters: ReportFilters): Row[] {
   if (!rows.length) return rows;
-  const sample = rows[0];
-  const codeCol   = findCol(sample, FILTER_ALIASES.supervisor_code);
-  const nameCol   = findCol(sample, FILTER_ALIASES.supervisor_name);
-  const branchCol = findCol(sample, FILTER_ALIASES.branch);
-  const regionCol = findCol(sample, FILTER_ALIASES.region);
-  const dateCol   = findCol(sample, FILTER_ALIASES.date);
+  const allKeys = new Set<string>();
+  for (const r of rows) for (const k of Object.keys(r)) allKeys.add(k);
+  const codeCol   = findColFromKeys(allKeys, FILTER_ALIASES.supervisor_code);
+  const nameCol   = findColFromKeys(allKeys, FILTER_ALIASES.supervisor_name);
+  const branchCol = findColFromKeys(allKeys, FILTER_ALIASES.branch);
+  const regionCol = findColFromKeys(allKeys, FILTER_ALIASES.region);
+  const dateCol   = findColFromKeys(allKeys, FILTER_ALIASES.date);
 
   return rows.filter((row) => {
     if (filters.supervisorCode && codeCol) {
@@ -86,13 +89,15 @@ interface ReportConfig {
 // ─── Data Sources ────────────────────────────────────────────────────────────
 
 const SOURCES = [
-  { id: 'vw_daily_kpi_supervisor',  label: t('KPIs المشرفين اليومية') },
-  { id: 'vw_perfect_store_index',   label: t('مؤشر المتجر المثالي') },
-  { id: 'vw_branch_performance',    label: t('أداء الفروع') },
-  { id: 'vw_competitor_heatmap',    label: t('خريطة المنافسين') },
-  { id: 'vw_oor_analysis',          label: t('تحليل OOR') },
-  { id: 'vw_asset_fleet_health',    label: t('صحة أسطول الأصول') },
-];
+  { id: 'vw_daily_kpi_supervisor',  label: t('KPIs المشرفين اليومية'),      desc: t('متابعة الزيارات والأهداف والانضباط اليومي لكل مشرف'), bg: '#EFF6FF', color: '#1A56DB', icon: Users },
+  { id: 'vw_perfect_store_index',   label: t('مؤشر المتجر المثالي'),         desc: t('نسب التوافر والمطابقة وجودة عرض الرف'),               bg: '#ECFDF5', color: '#059669', icon: Store },
+  { id: 'vw_branch_performance',    label: t('أداء الفروع'),                  desc: t('مقارنة معدلات التغطية والإنجاز بين الفروع'),           bg: '#F0F9FF', color: '#0369A1', icon: BarChart3 },
+  { id: 'vw_rep_performance',       label: t('ملخص أداء المناديب (Salesbuzz)'), desc: t('معدلات التغطية والنجاح وحجم الطلبية والزيارات المخططة'), bg: '#F8FAFC', color: '#0F172A', icon: PieChart },
+  { id: 'vw_customer_aging',        label: t('تقرير أعمار الديون (AR Aging)'), desc: t('أرصدة العملاء المستحقة وتوزيع الفترات والائتمان'),    bg: '#FEF2F2', color: '#DC2626', icon: Landmark },
+  { id: 'vw_competitor_heatmap',    label: t('خريطة المنافسين'),              desc: t('انتشار العلامات المنافسة والأسعار الميدانية'),         bg: '#FFFBEB', color: '#D97706', icon: Store },
+  { id: 'vw_oor_analysis',          label: t('تحليل OOR'),                   desc: t('الزيارات المسجلة خارج النطاق الجغرافي المعتمد'),       bg: '#FFF7ED', color: '#EA580C', icon: ShieldCheck },
+  { id: 'vw_asset_fleet_health',    label: t('صحة أسطول الأصول'),             desc: t('حالة الثلاجات والأصول الميدانية وتذاكر الصيانة'),      bg: '#F0FDFA', color: '#0D9488', icon: ShieldCheck },
+] as const;
 
 // ─── LocalStorage helpers ────────────────────────────────────────────────────
 
@@ -129,7 +134,12 @@ async function fetchReportViewRows(source: string, companyId: string, limit: num
     error = retry.error;
   }
 
-  if (error) throw new Error(error.message);
+  if (error) {
+    if (isMissingPhase2ATable(error)) {
+      throw new Error(t('هذا التقرير يتطلب تطبيق ترقية قاعدة البيانات (Phase 2A) أولاً.'));
+    }
+    throw new Error(error.message);
+  }
   return (data ?? []) as Row[];
 }
 
@@ -240,6 +250,7 @@ function ReportViewer({ config, onClose }: { config: ReportConfig; onClose: () =
         <h3 style={{ margin: 0 }}>{config.name}</h3>
         <div className="row gap-1">
           <button
+            type="button"
             className="icon-btn"
             aria-label={t('تصدير Excel')}
             title={t('تصدير التقرير إلى Excel')}
@@ -248,10 +259,10 @@ function ReportViewer({ config, onClose }: { config: ReportConfig; onClose: () =
           >
             <Download size={18} />
           </button>
-          <button className="icon-btn" aria-label={t('تحديث')} onClick={() => q.refetch()} disabled={q.isFetching}>
+          <button type="button" className="icon-btn" aria-label={t('تحديث')} onClick={() => q.refetch()} disabled={q.isFetching}>
             <RefreshCw size={18} style={{ animation: q.isFetching ? 'spin .8s linear infinite' : 'none' }} />
           </button>
-          <button className="icon-btn" aria-label={t('إغلاق')} onClick={onClose}><X /></button>
+          <button type="button" className="icon-btn" aria-label={t('إغلاق')} onClick={onClose}><X /></button>
         </div>
       </div>
       <span className="badge b-blue" style={{ alignSelf: 'flex-start' }}>
@@ -268,6 +279,7 @@ function ReportViewer({ config, onClose }: { config: ReportConfig; onClose: () =
             <span style={{ fontWeight: 700, fontSize: 13, color: '#475569' }}>{t('فلترة النتائج')}</span>
             {hasFilter && (
               <button
+                type="button"
                 className="btn ghost sm"
                 style={{ fontSize: 12, padding: '2px 10px', color: '#EF4444', borderColor: '#EF4444' }}
                 onClick={() => setFilters(emptyFilters())}
@@ -313,7 +325,7 @@ function ReportViewer({ config, onClose }: { config: ReportConfig; onClose: () =
             )}
             {hasRegionCol && (
               <div>
-                <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#64748B', marginBottom: 3 }}>Region</label>
+                <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#64748B', marginBottom: 3 }}>{t('الإقليم')}</label>
                 <input
                   className="input" style={{ width: '100%', fontSize: 13, padding: '5px 10px' }}
                   placeholder={t('ابحث بالمنطقة...')}
@@ -355,7 +367,7 @@ function ReportViewer({ config, onClose }: { config: ReportConfig; onClose: () =
           <span className="muted" style={{ fontSize: 13 }}>
             {t('{n} صف', { n: filteredData.length })}
             {hasFilter && q.data.length !== filteredData.length && (
-              <span style={{ color: '#F59E0B', marginRight: 8 }}>
+              <span style={{ color: '#F59E0B', marginInlineStart: 8 }}>
                 {t('(من أصل {total})', { total: q.data.length })}
               </span>
             )}
@@ -396,6 +408,7 @@ function ReportWizard({
   onSave: (w: WizardState) => void;
 }) {
   const sc = useScope();
+  const dialogRef = useDialogFocus(true, onClose);
   const set = <K extends keyof WizardState>(k: K, v: WizardState[K]) => onChange({ ...wizard, [k]: v } as WizardState);
 
   // ── Step 2: column discovery ──────────────────────────────────────────────
@@ -405,12 +418,16 @@ function ReportWizard({
       const isAllowed = SOURCES.some((s) => s.id === wizard.source);
       if (!isAllowed) throw new Error(t('مصدر التقرير المطلوب غير مصرح به'));
       if (!sc.companyId) throw new Error(t('معرف الشركة مطلوب لمعاينة التقرير'));
-      return fetchReportViewRows(wizard.source, sc.companyId, 3);
+      return fetchReportViewRows(wizard.source, sc.companyId, 5);
     },
     enabled: wizard.step === 2 && SOURCES.some((s) => s.id === wizard.source) && !!sc.companyId,
   });
 
-  const allCols = previewQ.data?.[0] ? Object.keys(previewQ.data[0]) : [];
+  const allCols = useMemo(() => {
+    const keys = new Set<string>();
+    (previewQ.data ?? []).forEach((r) => Object.keys(r).forEach((k) => keys.add(k)));
+    return Array.from(keys);
+  }, [previewQ.data]);
 
   // ── Drag-and-drop for column reordering ────────────────────────────────────
   const dragIdx = useRef<number | null>(null);
@@ -458,11 +475,20 @@ function ReportWizard({
 
   return (
     <div className="adm-modal-bg" onClick={onClose}>
-      <div className="adm-drawer" style={{ maxWidth: 480 }} onClick={(e) => e.stopPropagation()}>
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-label={t('إنشاء تقرير جديد')}
+        className="adm-drawer"
+        style={{ maxWidth: 480 }}
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Header */}
         <div className="row between" style={{ marginBottom: 16 }}>
           <h3 style={{ margin: 0 }}>{t('إنشاء تقرير جديد')}</h3>
-          <button className="icon-btn" aria-label={t('إغلاق')} onClick={onClose}><X /></button>
+          <button type="button" className="icon-btn" aria-label={t('إغلاق')} onClick={onClose}><X /></button>
         </div>
 
         {/* Step indicator */}
@@ -612,9 +638,10 @@ function ReportWizard({
         {/* Footer */}
         <div className="row" style={{ marginTop: 24, gap: 10 }}>
           {wizard.step > 1 && (
-            <button className="btn ghost" style={{ flex: 1 }} onClick={back}>{t('رجوع')}</button>
+            <button type="button" className="btn ghost" style={{ flex: 1 }} onClick={back}>{t('رجوع')}</button>
           )}
           <button
+            type="button"
             className="btn"
             style={{ flex: 2 }}
             onClick={next}
@@ -649,6 +676,20 @@ export default function AdminReports() {
     if (viewing?.id === id) setViewing(null);
   }, [reports, save, viewing]);
 
+  const openStandardReport = useCallback((src: (typeof SOURCES)[number]) => {
+    setViewing({
+      id: `std_${src.id}`,
+      name: src.label,
+      source: src.id,
+      columns: [],
+      chartType: 'table',
+      valueCol: '',
+      labelCol: '',
+      rowLimit: 100,
+      createdAt: new Date().toISOString(),
+    });
+  }, []);
+
   const handleSave = useCallback((w: WizardState) => {
     const cfg: ReportConfig = {
       id: `${Date.now()}`,
@@ -667,49 +708,96 @@ export default function AdminReports() {
   }, [reports, save]);
 
   return (
-    <div>
-      <div className="row between" style={{ marginBottom: 16 }}>
-        <h2 style={{ margin: 0, fontSize: 22 }}>{t('التقارير المخصصة')}</h2>
-        <button className="btn" onClick={() => setWizard(initWizard())}><Plus size={18} /> {t('تقرير جديد')}</button>
+    <section className="adm-section">
+      <div className="adm-section-header">
+        <div>
+          <h2 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 10 }}>
+            <PieChart size={22} color="#1A56DB" />
+            <span>{t('التقارير المخصصة والقياسية')}</span>
+          </h2>
+          <p className="muted" style={{ margin: '4px 0 0', fontSize: 13 }}>
+            {t('تقارير Salesbuzz الجاهزة وتصدير CSV المباشر مع إمكانية بناء تقارير مخصصة لكل قسم.')}
+          </p>
+        </div>
+        <button type="button" className="btn primary" onClick={() => setWizard(initWizard())}>
+          <Plus size={18} /> {t('تقرير جديد')}
+        </button>
       </div>
 
       {viewing ? (
         <ReportViewer config={viewing} onClose={() => setViewing(null)} />
-      ) : reports.length === 0 ? (
-        <EmptyState
-          icon={<BarChart3 size={32} />}
-          title={t('لا توجد تقارير بعد')}
-          text={t('أنشئ تقريرك الأول من مصادر بيانات Supabase')}
-          action={{ label: t('تقرير جديد'), onClick: () => setWizard(initWizard()) }}
-        />
       ) : (
-        <div className="adm-grid">
-          {reports.map((r) => (
-            <div key={r.id} className="adm-table-wrap" style={{ padding: 16, borderRadius: 14 }}>
-              <div className="row between">
-                <div className="grow">
-                  <div className="title">{r.name}</div>
-                  <div className="muted" style={{ fontSize: 13 }}>
-                    {SOURCES.find((s) => s.id === r.source)?.label ?? r.source} &nbsp;·&nbsp;
-                    {r.chartType === 'table' ? t('جدول') : r.chartType === 'bar' ? t('أعمدة بيانية') : t('بطاقات KPI')}
-                    &nbsp;·&nbsp; {r.rowLimit} {t('صف')}
-                  </div>
-                </div>
-                <div className="row">
-                  <button className="btn sm" onClick={() => setViewing(r)}>{t('عرض التقرير')}</button>
+        <>
+          <div>
+            <h3 style={{ margin: '0 0 10px', fontSize: 15, fontWeight: 700, color: '#0F172A' }}>
+              {t('التقارير القياسية السريعة (تصدير CSV)')}
+            </h3>
+            <div className="adm-quick-grid">
+              {SOURCES.map((src) => {
+                const Icon = src.icon;
+                return (
                   <button
-                    className="icon-btn"
-                    aria-label={t('حذف')}
-                    onClick={() => deleteReport(r.id)}
-                    style={{ color: 'var(--color-danger)' }}
+                    key={src.id}
+                    type="button"
+                    className="adm-quick-card"
+                    onClick={() => openStandardReport(src)}
                   >
-                    <Trash2 size={18} />
+                    <div className="kpi-ic" style={{ background: src.bg, color: src.color, width: 38, height: 38, borderRadius: 10, display: 'grid', placeItems: 'center', flexShrink: 0 }}>
+                      <Icon size={18} />
+                    </div>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontWeight: 700, fontSize: 14, color: '#0F172A' }}>{src.label}</div>
+                      <div className="muted" style={{ fontSize: 12, marginTop: 3, lineHeight: 1.4 }}>{src.desc}</div>
+                    </div>
                   </button>
-                </div>
-              </div>
+                );
+              })}
             </div>
-          ))}
-        </div>
+          </div>
+
+          <div style={{ marginTop: 8 }}>
+            <h3 style={{ margin: '0 0 10px', fontSize: 15, fontWeight: 700, color: '#0F172A' }}>
+              {t('التقارير المخصصة المحفوظة')}
+            </h3>
+            {reports.length === 0 ? (
+              <EmptyState
+                icon={<BarChart3 size={32} />}
+                title={t('لا توجد تقارير مخصصة محفوظة')}
+                text={t('اختر أي تقرير قياسي أعلاه للعرض الفوري، أو أنشئ تقريراً مخصصاً جديداً.')}
+                action={{ label: t('تقرير جديد'), onClick: () => setWizard(initWizard()) }}
+              />
+            ) : (
+              <div className="adm-grid">
+                {reports.map((r) => (
+                  <div key={r.id} className="adm-table-wrap" style={{ padding: 16, borderRadius: 14 }}>
+                    <div className="row between">
+                      <div className="grow">
+                        <div className="title">{r.name}</div>
+                        <div className="muted" style={{ fontSize: 13 }}>
+                          {SOURCES.find((s) => s.id === r.source)?.label ?? r.source} &nbsp;·&nbsp;
+                          {r.chartType === 'table' ? t('جدول') : r.chartType === 'bar' ? t('أعمدة بيانية') : t('بطاقات KPI')}
+                          &nbsp;·&nbsp; {r.rowLimit} {t('صف')}
+                        </div>
+                      </div>
+                      <div className="row">
+                        <button type="button" className="btn sm" onClick={() => setViewing(r)}>{t('عرض التقرير')}</button>
+                        <button
+                          type="button"
+                          className="icon-btn"
+                          aria-label={t('حذف')}
+                          onClick={() => deleteReport(r.id)}
+                          style={{ color: 'var(--color-danger)' }}
+                        >
+                          <Trash2 size={18} />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </>
       )}
 
       {wizard && (
@@ -720,6 +808,6 @@ export default function AdminReports() {
           onSave={handleSave}
         />
       )}
-    </div>
+    </section>
   );
 }
