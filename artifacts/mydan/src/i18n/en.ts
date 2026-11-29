@@ -2228,4 +2228,7 @@ export const EN: Record<string, string> = {
   'القائمة الجانبية': 'Side menu',
   'مدير التقارير': 'Report manager',
   'روابط سريعة': 'Quick links',
+  'نسبة التغطية': 'Coverage',
+  'نسبة النجاح': 'Strike Rate',
+  'الإنتاجية': 'Productivity',
 };

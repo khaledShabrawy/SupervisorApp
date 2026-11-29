@@ -1180,3 +1180,76 @@
 .adm-pwd-actions button[type="submit"]:disabled { opacity: 0.6; cursor: not-allowed; }
 .adm-pwd-actions button[type="button"] { background: none; border-color: #334155; color: #94A3B8; }
 .adm-pwd-actions button[type="button"]:hover { border-color: #64748B; color: #CBD5E1; }
+
+/* ═══════════════════════════════════════════════════════════
+   SFA Performance Strip — Salesbuzz-style RTM KPI header
+   ═══════════════════════════════════════════════════════════ */
+.adm-sfa-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  background: #0F172A;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid #1E293B;
+  margin-block-end: 4px;
+}
+@media (max-width: 767px) {
+  .adm-sfa-strip { grid-template-columns: repeat(2, 1fr); }
+}
+.adm-sfa-kpi {
+  padding: 18px 20px;
+  border-inline-end: 1px solid #1E293B;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.adm-sfa-kpi:last-child { border-inline-end: none; }
+.adm-sfa-kpi-labels { display: flex; flex-direction: column; gap: 2px; }
+.adm-sfa-kpi-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #CBD5E1;
+  letter-spacing: 0.03em;
+}
+.adm-sfa-kpi-sub {
+  font-size: 0.6875rem;
+  color: #475569;
+  font-weight: 500;
+}
+.adm-sfa-kpi-value {
+  font-size: 2.25rem;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+.adm-sfa-kpi-bar-bg {
+  height: 4px;
+  background: #1E293B;
+  border-radius: 2px;
+  overflow: hidden;
+}
+.adm-sfa-kpi-bar {
+  height: 100%;
+  border-radius: 2px;
+  min-width: 2px;
+}
+.adm-sfa-kpi-fraction {
+  font-size: 0.75rem;
+  color: #64748B;
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.adm-sfa-kpi-sep { color: #334155; }
+.adm-sfa-kpi-skeleton {
+  height: 36px;
+  background: #1E293B;
+  border-radius: 6px;
+  animation: adm-pulse 1.4s ease-in-out infinite;
+}
+@keyframes adm-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}

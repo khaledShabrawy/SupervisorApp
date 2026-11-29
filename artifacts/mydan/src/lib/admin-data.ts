@@ -100,8 +100,9 @@ export function useAdminKpis(filters?: AdminKpiFilters) {
       let onBeatCount = 0;
       let oorCount = 0;
       let totalGeoCount = 0;
+      let positiveVisits = 0;
       if (!hasEmptySupFilter) {
-        let vQ = supabase.from('visits').select('id,on_beat,geo_distance')
+        let vQ = supabase.from('visits').select('id,on_beat,geo_distance,visit_outcome')
           .eq('company_id', sc.companyId)
           .gte('visit_date', dateFrom)
           .lte('visit_date', dateTo);
@@ -113,8 +114,10 @@ export function useAdminKpis(filters?: AdminKpiFilters) {
         totalGeoCount = geoList.length;
         onBeatCount = geoList.filter((r) => r.on_beat === true).length;
         oorCount = totalGeoCount - onBeatCount;
+        positiveVisits = vList.filter((r) => r.visit_outcome === 'متعامل').length;
       }
       const geofenceRate = totalGeoCount ? Math.round((onBeatCount / totalGeoCount) * 100) : null;
+      const strikeRate = visitsCount > 0 ? Math.round((positiveVisits / visitsCount) * 100) : 0;
 
       // 4. Fetch Targets for Target vs Achieved
       let visitsTarget = 0;
@@ -155,11 +158,21 @@ export function useAdminKpis(filters?: AdminKpiFilters) {
         avgPss = sList.length ? Math.round(sList.reduce((a, b) => a + b, 0) / sList.length) : null;
       }
 
-      // 6. Assets & open tickets
-      const [assetsRes, ticketsRes] = await Promise.all([
+      // 6. Assets, open tickets, orders count (Productivity%)
+      let ordersBase = supabase.from('orders').select('id', { count: 'exact', head: true })
+        .eq('company_id', sc.companyId)
+        .gte('created_at', `${dateFrom}T00:00:00`)
+        .lte('created_at', `${dateTo}T23:59:59`);
+      if (supervisorIds && supervisorIds.length > 0) ordersBase = ordersBase.in('supervisor_id', supervisorIds);
+
+      const [assetsRes, ticketsRes, ordersRes] = await Promise.all([
         supabase.from('assets').select('id', { count: 'exact', head: true }).eq('company_id', sc.companyId).eq('is_active', true).abortSignal(signal),
         supabase.from('asset_tickets').select('id', { count: 'exact', head: true }).eq('company_id', sc.companyId).in('status', ['open', 'dispatched', 'in_progress']).abortSignal(signal),
+        hasEmptySupFilter ? Promise.resolve({ count: 0 }) : ordersBase.abortSignal(signal),
       ]);
+
+      const ordersCount = ordersRes.count ?? 0;
+      const productivityRate = visitsCount > 0 ? Math.round((ordersCount / visitsCount) * 100) : 0;
 
       return {
         supervisors: supsCount,
@@ -177,6 +190,10 @@ export function useAdminKpis(filters?: AdminKpiFilters) {
         achievementRate,
         auditsTarget,
         auditsAchieved,
+        positiveVisits,
+        strikeRate,
+        ordersCount,
+        productivityRate,
       };
     },
   });
