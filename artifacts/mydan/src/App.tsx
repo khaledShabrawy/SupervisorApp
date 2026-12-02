@@ -1,5 +1,6 @@
 import { lazy, Suspense, type FC } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import type { AdminComingSoonProps } from '@/admin/AdminComingSoon';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider } from '@/contexts/AuthContext';
 import { AppSettingsProvider } from '@/contexts/AppSettingsContext';
@@ -9,6 +10,7 @@ import Toast from '@/components/Toast';
 import { ConfirmSheet } from '@/components/ConfirmSheet';
 import { RequireAuth } from '@/components/Layout';
 import { RequireScreen } from '@/components/RequireScreen';
+import { RequireAdmin } from '@/components/RequireAdmin';
 
 // Excluded from Android APK (VITE_PLATFORM=android) via Vite dead-code elimination
 const IS_ANDROID = import.meta.env.VITE_PLATFORM === 'android';
@@ -52,6 +54,7 @@ const AdminCollections = lazy(IS_ANDROID ? noAdmin : () => import('@/admin/Admin
 const AdminPriceList = lazy(IS_ANDROID ? noAdmin : () => import('@/admin/AdminPriceList'));
 const AdminBeatPlanning = lazy(IS_ANDROID ? noAdmin : () => import('@/admin/AdminBeatPlanning'));
 const AdminRoutes = lazy(IS_ANDROID ? noAdmin : () => import('@/admin/AdminRoutes'));
+const AdminComingSoon = lazy(IS_ANDROID ? (noAdmin as () => Promise<{ default: FC<AdminComingSoonProps> }>) : () => import('@/admin/AdminComingSoon'));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -80,23 +83,139 @@ function App() {
                         <Route index element={<AdminDashboard />} />
                         <Route path="live-map" element={<AdminLiveMap />} />
                         <Route path="shelf-share" element={<AdminShelfShare />} />
-                        <Route path="users" element={<AdminUsers />} />
-                        <Route path="branches" element={<AdminBranches />} />
+                        <Route path="users" element={<RequireAdmin minRole="admin"><AdminUsers /></RequireAdmin>} />
+                        <Route path="branches" element={<RequireAdmin minRole="admin"><AdminBranches /></RequireAdmin>} />
                         <Route path="customers" element={<AdminCustomers />} />
                         <Route path="products" element={<AdminProducts />} />
-                        <Route path="price-list" element={<AdminPriceList />} />
+                        <Route path="price-list" element={<RequireAdmin minRole="admin"><AdminPriceList /></RequireAdmin>} />
                         <Route path="beat-plans" element={<AdminBeatPlanning />} />
-                        <Route path="routes" element={<AdminRoutes />} />
-                        <Route path="ar-ageing" element={<AdminARAgeing />} />
-                        <Route path="collections" element={<AdminCollections />} />
+                        <Route path="routes" element={<RequireAdmin minRole="admin"><AdminRoutes /></RequireAdmin>} />
+                        <Route path="ar-ageing" element={<RequireAdmin minRole="admin"><AdminARAgeing /></RequireAdmin>} />
+                        <Route path="collections" element={<RequireAdmin minRole="admin"><AdminCollections /></RequireAdmin>} />
+                        <Route
+                          path="ar-invoices"
+                          element={(
+                            <RequireAdmin minRole="admin">
+                              <AdminComingSoon
+                                moduleName="أوامر البيع والفواتير"
+                                moduleEn="Accounts Receivable — Sales Orders & Invoices"
+                                description="إدارة أوامر البيع، الفواتير النقدية والآجلة، المرتجعات، وتسوية حسابات العملاء المتكاملة مع المخزون والأستاذ العام."
+                                plannedFeatures={[
+                                  'إنشاء واعتماد أوامر البيع والفواتير',
+                                  'الفواتير النقدية والآجلة وحد الائتمان',
+                                  'إدارة مرتجعات المبيعات وإشعارات الخصم',
+                                  'التسوية التلقائية مع سندات التحصيل',
+                                ]}
+                                phaseLabel="المرحلة 2 — استكمال الذمم المدينة"
+                              />
+                            </RequireAdmin>
+                          )}
+                        />
+                        <Route
+                          path="inventory"
+                          element={(
+                            <RequireAdmin minRole="admin">
+                              <AdminComingSoon
+                                moduleName="إدارة المخزون والمستودعات"
+                                moduleEn="Inventory Management"
+                                description="التحكم الكامل في أرصدة المستودعات الرئيسية، أذون تحميل وتفريغ سيارات المناديب، التحويلات المخزنية ثنائية التحقق، وتتبع الصلاحية والتشغيلة."
+                                plannedFeatures={[
+                                  'إعداد المستودعات ومواقع التخزين',
+                                  'طلبات التحميل والتفريغ للمناديب',
+                                  'التحويلات المخزنية وجرد السيارات',
+                                  'تتبع أرقام التشغيلة وتواريخ الصلاحية',
+                                ]}
+                                phaseLabel="المرحلة 2 — أولوية التنفيذ التالية"
+                              />
+                            </RequireAdmin>
+                          )}
+                        />
+                        <Route
+                          path="gl"
+                          element={(
+                            <RequireAdmin minRole="admin">
+                              <AdminComingSoon
+                                moduleName="المالية والأستاذ العام"
+                                moduleEn="General Ledger & Financial Periods"
+                                description="شجرة الحسابات المحاسبية، قيود اليومية التلقائية واليدوية، إدارة الفترات المحاسبية على مستوى الفرع، ومتابعة استلام النقدية والعائد على الاستثمار."
+                                plannedFeatures={[
+                                  'دليل الحسابات ومراكز التكلفة',
+                                  'الأرصدة الافتتاحية والقيود المدينة والدائنة',
+                                  'إعداد الضرائب ومعالجتها المحاسبية',
+                                  'القيود اليومية واستلام نقدية المندوب',
+                                  'فتح وإغلاق الفترات المحاسبية للفرع',
+                                  'تقارير ميزان المراجعة و ROI Formula',
+                                ]}
+                                phaseLabel="المرحلة 2 — بعد المخزون والذمم"
+                              />
+                            </RequireAdmin>
+                          )}
+                        />
+                        <Route
+                          path="ap"
+                          element={(
+                            <RequireAdmin minRole="admin">
+                              <AdminComingSoon
+                                moduleName="حسابات الموردين والمشتريات"
+                                moduleEn="Accounts Payable"
+                                description="إدارة الموردين، دورة أوامر الشراء واستلام البضائع بالمستودعات، مرتجعات المشتريات، وسداد المستحقات والتسويات المالية للموردين."
+                                plannedFeatures={[
+                                  'تعريف الموردين وشروط السداد',
+                                  'أوامر الشراء والاستلام المخزني',
+                                  'فواتير ومرتجعات الموردين',
+                                  'مدفوعات الموردين وتسوية الحسابات',
+                                ]}
+                                phaseLabel="المرحلة 2 — بعد الأستاذ العام"
+                              />
+                            </RequireAdmin>
+                          )}
+                        />
+                        <Route
+                          path="pos"
+                          element={(
+                            <RequireAdmin minRole="admin">
+                              <AdminComingSoon
+                                moduleName="نقاط البيع المباشرة"
+                                moduleEn="Point of Sale (POS)"
+                                description="شاشة بيع مباشر سريعة للفروع ونقاط البيع، إدارة ورديات الكاشير، تسليم العهدة، وإصدار تقارير إغلاق اليوم (Z-Report)."
+                                plannedFeatures={[
+                                  'شاشة البيع السريع بالباركود',
+                                  'إدارة ورديات الكاشير والصناديق',
+                                  'تعدد طرق الدفع والخصومات',
+                                  'تقرير إغلاق الوردية Z-Report',
+                                ]}
+                                phaseLabel="المرحلة 2 — توسعة المبيعات"
+                              />
+                            </RequireAdmin>
+                          )}
+                        />
+                        <Route
+                          path="commissions"
+                          element={(
+                            <RequireAdmin minRole="admin">
+                              <AdminComingSoon
+                                moduleName="احتساب عمولات وحوافز المبيعات"
+                                moduleEn="Sales Commissions"
+                                description="محرك قواعد العمولات المتدرجة للمشرفين والمندوبين بناءً على تحقيق الأهداف البيعية، نسب التحصيل، والتغطية الميدانية."
+                                plannedFeatures={[
+                                  'شرائح ونسب العمولات المتدرجة',
+                                  'ربط العمولة بالتحصيل وصافي المبيعات',
+                                  'اعتماد الكشوف الشهرية للحوافز',
+                                  'كشف عمولات تفصيلي لكل مندوب',
+                                ]}
+                                phaseLabel="المرحلة 2 — استكمال الحوافز"
+                              />
+                            </RequireAdmin>
+                          )}
+                        />
                         <Route path="targets" element={<AdminTargets />} />
                         <Route path="assets" element={<AdminAssets />} />
                         <Route path="surveys" element={<AdminSurveys />} />
                         <Route path="notifications" element={<AdminNotifications />} />
-                        <Route path="settings" element={<AdminSettings />} />
-                        <Route path="audit" element={<AdminAuditLogs />} />
-                        <Route path="bulk-import" element={<BulkImport />} />
-                        <Route path="companies" element={<AdminCompanies />} />
+                        <Route path="settings" element={<RequireAdmin minRole="admin"><AdminSettings /></RequireAdmin>} />
+                        <Route path="audit" element={<RequireAdmin minRole="admin"><AdminAuditLogs /></RequireAdmin>} />
+                        <Route path="bulk-import" element={<RequireAdmin minRole="admin"><BulkImport /></RequireAdmin>} />
+                        <Route path="companies" element={<RequireAdmin minRole="super_admin"><AdminCompanies /></RequireAdmin>} />
                         <Route path="training" element={<AdminTraining />} />
                         <Route path="reports" element={<AdminReports />} />
                         <Route path="prospects" element={<AdminProspects />} />

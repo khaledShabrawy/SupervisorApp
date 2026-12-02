@@ -1,0 +1,51 @@
+﻿/* SalesBuzz-inspired back-office shell; page data and navigation stay in Mydan. */
+.adm { background: #dce2e7; }
+.adm-topbar { min-height: calc(44px + var(--sat)); padding-inline: 10px; background: #3d3d3d; border-block-start: 3px solid #78c9ce; border-block-end: 1px solid #b7b7b7; }
+.adm-topbar-title { color: #fff; font-size: 17px; }
+.adm-topbar-logo { height: 35px; max-width: 120px; padding: 2px 6px; border-radius: 2px; background: #fff; object-fit: contain; }
+.adm-topbar-link { color: #f7f7f7; border-radius: 0; border-inline-start: 1px solid #555; font-size: 14px; }
+.adm-topbar-link:hover { background: #555; color: #fff; }
+.adm-topbar-link.active { color: #fff; }
+.adm-welcome-strip { min-height: 22px; padding: 0 12px; background: #444; border: 0; border-block-end: 3px solid #e39b27; color: white; gap: 7px; }
+.adm-welcome-name { color: white; font-weight: 400; }
+.adm-status-dot { width: 6px; height: 6px; }
+.adm-welcome-actions button { color: white; border: 0; border-inline-start: 1px solid #bbb; border-radius: 0; padding: 1px 9px; }
+.adm-welcome-actions button:hover { color: #ffd17a; }
+.adm-side { width: 298px; min-width: 298px; max-width: 298px; background: #e8edf1; color: #20252a; border-inline-end: 1px solid #9caebd; gap: 0; }
+.adm-module-tree { margin: 5px 5px 3px; padding: 4px 0; background: #e5eaee; border: 1px solid #9caebd; border-radius: 3px; }
+.adm-module-heading { padding: 7px 12px; font-weight: 700; color: #25323b; border-block-end: 1px solid #b6c3cc; }
+.adm-tree-empty { padding: 7px 18px; color: #52616d; font-size: 12px; }
+.adm-tree-cat { border: 0; }
+.adm-tree-cat-toggle { padding: 6px 12px; color: #20252a; font-size: 13px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+.adm-tree-cat-toggle:hover { background: #d1dce5; color: #111; }
+.adm-tree-cat-items a { color: #263541; padding-block: 5px; font-size: 13px; }
+.adm-tree-cat-items a:hover { background: #d1dce5; color: #111; }
+.adm-tree-cat-items a.active, .adm-tree-cat-items a[aria-current="page"] { color: #182a38; background: #c7d8e4; border-inline-start-color: #e39b27; }
+.adm-module-btns { order: 1; padding: 0; gap: 1px; border: 0; overflow-y: auto; max-height: 55%; }
+.adm-mod-btn { min-height: 33px; padding: 4px 8px; border: 0; border-radius: 0; border-block-start: 1px solid #f8f8f8; background: linear-gradient(#aeb9c4, #f4f5f6); color: #252b30; font-weight: 700; font-size: 13px; }
+.adm-mod-btn svg { color: #e79a1c; flex: none; }
+.adm-mod-btn:hover { background: linear-gradient(#9aafc1, #dce6ec); color: #17242c; }
+.adm-mod-btn--active { background: linear-gradient(#8297a8, #526d81); color: #fff; }
+.adm-mod-btn--active:hover { background: #607b8e; color: #fff; }
+.adm-mod-btn:disabled { opacity: .65; cursor: not-allowed; }
+.adm-mod-btn:disabled:hover { background: linear-gradient(#aeb9c4, #f4f5f6); color: #252b30; }
+.adm-quick-jump { order: 2; padding: 5px; border-block-start: 1px solid #a3b2be; color: #536a7a; }
+.adm-quick-jump input { background: white; border: 1px solid #91a6b7; color: #20252a; border-radius: 2px; }
+.adm-quick-jump input::placeholder { color: #687887; }
+.adm-search-dropdown { background: white; border: 1px solid #91a6b7; border-radius: 2px; }
+.adm-search-dropdown button { color: #263541; }
+.adm-search-dropdown button:hover { background: #dce6ed; color: #152b3b; }
+.adm-content-area { padding-inline-start: 12px; background: #dce2e7; }
+.adm-tabs { min-height: 28px; padding: 0; gap: 2px; background: linear-gradient(#eca333 0, #f7d99e 35%, #e2e7eb 80%); border-block-end: 1px solid #9caebd; }
+.adm-tab { min-width: 95px; border: 1px solid #9caebd; border-block-end: 0; border-radius: 0; background: #e6ebee; }
+.adm-tab--active { background: #fff; border-block-start: 1px solid #9caebd; }
+.adm-tab-link { color: #34434f; padding: 5px 10px; }
+.adm-tab--active .adm-tab-link { color: #171717; font-weight: 400; }
+.adm-content-area .adm-main { background: #fff; border: 1px solid #9caebd; border-block-start: 0; }
+@media (max-width: 767px) {
+  .adm-side { width: min(298px, 85vw); min-width: min(298px, 85vw); max-width: 85vw; }
+  .adm-content-area { padding-inline-start: 0; }
+  .adm-topbar { min-height: calc(48px + var(--sat)); }
+  .adm-hamburger { color: white; }
+  .adm-welcome-strip { min-height: 32px; }
+}

@@ -270,8 +270,6 @@ export function AdminCustomers() {
   const [supFilter, setSupFilter] = useState('all');
   const [createdFrom, setCreatedFrom] = useState('');
   const [createdTo, setCreatedTo] = useState('');
-  const [updatedFrom, setUpdatedFrom] = useState('');
-  const [updatedTo, setUpdatedTo] = useState('');
   const branches = useBranches();
   const sups = useSupervisors();
 
@@ -298,17 +296,15 @@ export function AdminCustomers() {
   const canDelete = ['admin', 'super_admin', 'branch_manager', 'manager'].includes(supervisor?.role ?? '');
 
   const dateFilteredItems = useMemo(() => {
-    if (!createdFrom && !createdTo && !updatedFrom && !updatedTo) return q.items;
+    if (!createdFrom && !createdTo) return q.items;
     return q.items.filter((c) => {
       if (createdFrom && (!c.created_at || c.created_at < createdFrom)) return false;
       if (createdTo && (!c.created_at || c.created_at > createdTo + 'T23:59:59.999')) return false;
-      if (updatedFrom && (!c.updated_at || c.updated_at < updatedFrom)) return false;
-      if (updatedTo && (!c.updated_at || c.updated_at > updatedTo + 'T23:59:59.999')) return false;
       return true;
     });
-  }, [q.items, createdFrom, createdTo, updatedFrom, updatedTo]);
+  }, [q.items, createdFrom, createdTo]);
 
-  const hasDateFilter = !!(createdFrom || createdTo || updatedFrom || updatedTo);
+  const hasDateFilter = !!(createdFrom || createdTo);
 
   const handleExportCustomers = () => {
     if (!dateFilteredItems.length) return;
@@ -372,7 +368,7 @@ export function AdminCustomers() {
         <span style={{ fontWeight: 700, fontSize: 12, color: '#475569' }}>{t('فلتر بالتاريخ')}</span>
         {hasDateFilter && (
           <button className="btn ghost sm" style={{ fontSize: 11, color: '#EF4444', borderColor: '#EF4444', padding: '2px 8px' }}
-            onClick={() => { setCreatedFrom(''); setCreatedTo(''); setUpdatedFrom(''); setUpdatedTo(''); }}>
+            onClick={() => { setCreatedFrom(''); setCreatedTo(''); }}>
             {t('مسح')}
           </button>
         )}
@@ -385,14 +381,6 @@ export function AdminCustomers() {
         <div>
           <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#64748B', marginBottom: 2 }}>{t('إلى')}</label>
           <input type="date" className="input" style={{ width: '100%', fontSize: 12, padding: '4px 6px' }} value={createdTo} onChange={(e) => setCreatedTo(e.target.value)} dir="ltr" />
-        </div>
-        <div>
-          <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#64748B', marginBottom: 2 }}>{t('تاريخ التعديل من')}</label>
-          <input type="date" className="input" style={{ width: '100%', fontSize: 12, padding: '4px 6px' }} value={updatedFrom} onChange={(e) => setUpdatedFrom(e.target.value)} dir="ltr" />
-        </div>
-        <div>
-          <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#64748B', marginBottom: 2 }}>{t('إلى')}</label>
-          <input type="date" className="input" style={{ width: '100%', fontSize: 12, padding: '4px 6px' }} value={updatedTo} onChange={(e) => setUpdatedTo(e.target.value)} dir="ltr" />
         </div>
       </div>
       {hasDateFilter && <div style={{ marginTop: 6, fontSize: 12, color: '#475569' }}>{t('تعرض')} <strong>{dateFilteredItems.length}</strong> {t('من أصل')} <strong>{q.items.length}</strong> {t('سجل')}</div>}
@@ -835,8 +823,6 @@ export function AdminProducts() {
   const [search, setSearch] = useState('');
   const [prodCreatedFrom, setProdCreatedFrom] = useState('');
   const [prodCreatedTo, setProdCreatedTo] = useState('');
-  const [prodUpdatedFrom, setProdUpdatedFrom] = useState('');
-  const [prodUpdatedTo, setProdUpdatedTo] = useState('');
   const q = useAdminProducts(availability);
   const retry = useRefetch(q.refetch);
   const toggleActive = useToggleActiveRecord('products', 'products');
@@ -860,12 +846,10 @@ export function AdminProducts() {
     }
     if (prodCreatedFrom) items = items.filter((p) => !!p.created_at && p.created_at >= prodCreatedFrom);
     if (prodCreatedTo)   items = items.filter((p) => !!p.created_at && p.created_at <= prodCreatedTo + 'T23:59:59.999');
-    if (prodUpdatedFrom) items = items.filter((p) => !!p.updated_at && p.updated_at >= prodUpdatedFrom);
-    if (prodUpdatedTo)   items = items.filter((p) => !!p.updated_at && p.updated_at <= prodUpdatedTo + 'T23:59:59.999');
     return items;
-  }, [q.items, search, prodCreatedFrom, prodCreatedTo, prodUpdatedFrom, prodUpdatedTo]);
+  }, [q.items, search, prodCreatedFrom, prodCreatedTo]);
 
-  const hasDateFilter = !!(prodCreatedFrom || prodCreatedTo || prodUpdatedFrom || prodUpdatedTo);
+  const hasDateFilter = !!(prodCreatedFrom || prodCreatedTo);
 
   return <>
     <div className="row between items-center">
@@ -902,7 +886,7 @@ export function AdminProducts() {
         </select>
       </div>
       {(search || hasDateFilter) && (
-        <button className="btn sm ghost" onClick={() => { setSearch(''); setProdCreatedFrom(''); setProdCreatedTo(''); setProdUpdatedFrom(''); setProdUpdatedTo(''); }}>
+        <button className="btn sm ghost" onClick={() => { setSearch(''); setProdCreatedFrom(''); setProdCreatedTo(''); }}>
           {t('مسح الفلاتر')}
         </button>
       )}
@@ -914,7 +898,7 @@ export function AdminProducts() {
         <span style={{ fontWeight: 700, fontSize: 12, color: '#475569' }}>{t('فلتر بالتاريخ')}</span>
         {hasDateFilter && (
           <button className="btn ghost sm" style={{ fontSize: 11, color: '#EF4444', borderColor: '#EF4444', padding: '2px 8px' }}
-            onClick={() => { setProdCreatedFrom(''); setProdCreatedTo(''); setProdUpdatedFrom(''); setProdUpdatedTo(''); }}>
+            onClick={() => { setProdCreatedFrom(''); setProdCreatedTo(''); }}>
             {t('مسح')}
           </button>
         )}
@@ -927,14 +911,6 @@ export function AdminProducts() {
         <div>
           <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#64748B', marginBottom: 2 }}>{t('إلى')}</label>
           <input type="date" className="input" style={{ width: '100%', fontSize: 12, padding: '4px 6px' }} value={prodCreatedTo} onChange={(e) => setProdCreatedTo(e.target.value)} dir="ltr" />
-        </div>
-        <div>
-          <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#64748B', marginBottom: 2 }}>{t('تاريخ التعديل من')}</label>
-          <input type="date" className="input" style={{ width: '100%', fontSize: 12, padding: '4px 6px' }} value={prodUpdatedFrom} onChange={(e) => setProdUpdatedFrom(e.target.value)} dir="ltr" />
-        </div>
-        <div>
-          <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#64748B', marginBottom: 2 }}>{t('إلى')}</label>
-          <input type="date" className="input" style={{ width: '100%', fontSize: 12, padding: '4px 6px' }} value={prodUpdatedTo} onChange={(e) => setProdUpdatedTo(e.target.value)} dir="ltr" />
         </div>
       </div>
       {hasDateFilter && <div style={{ marginTop: 6, fontSize: 12, color: '#475569' }}>{t('تعرض')} <strong>{filteredItems.length}</strong> {t('من أصل')} <strong>{q.items.length}</strong> {t('سجل')}</div>}
@@ -949,12 +925,10 @@ export function AdminProducts() {
             <th>Master Brand</th>
             <th>Sub Brand</th>
             <th>{t('التعبئة والوحدة')}</th>
-            <th>{t('المصدر')}</th>
             <th>{t('الحالة')}</th>
             <th />
           </tr></thead>
           <tbody>{filteredItems.map((p) => {
-            const src = sourceLabel(p.created_by);
             return <tr key={p.id}>
               <td dir="ltr" style={{ fontWeight: 600, color: 'var(--color-primary)' }}>{p.item_code || p.sku || '—'}</td>
               <td>
@@ -964,7 +938,6 @@ export function AdminProducts() {
               <td>{p.master_brand || '—'}</td>
               <td>{p.sub_brand || '—'}</td>
               <td>{p.units_per_carton && p.units_per_carton > 1 ? `${p.units_per_carton} ${p.unit || 'قطعة'} / كرتونة` : (p.unit || 'قطعة')}</td>
-              <td>{src ? <span className={`badge ${src.cls}`} style={{ fontSize: 11 }}>{src.label}</span> : <span className="muted">—</span>}</td>
               <td><span className={`badge ${p.is_active ? 'b-green' : 'b-gray'}`}>{p.is_active ? t('متاح') : t('متوقف')}</span></td>
               <td className="row gap-1">
                 <button className="btn sm ghost" onClick={() => setEdit(p)}>{t('تعديل')}</button>

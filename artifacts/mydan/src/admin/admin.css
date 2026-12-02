@@ -1253,3 +1253,187 @@
   0%, 100% { opacity: 1; }
   50% { opacity: 0.4; }
 }
+
+/* ═══════════════════════════════════════════════════════════
+   SalesBuzz Home Workspace, Favorites Pin & About Modal
+   ═══════════════════════════════════════════════════════════ */
+.adm-topbar-link--btn {
+  background: transparent;
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+}
+.adm-fav-pin {
+  margin-inline-start: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 30px;
+  border: 1px solid #CBD5E1;
+  border-radius: 6px;
+  background: #FFFFFF;
+  color: #64748B;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+.adm-fav-pin:hover {
+  border-color: #D97706;
+  color: #D97706;
+}
+.adm-fav-pin--on {
+  background: #FFFBEB;
+  border-color: #D97706;
+  color: #B45309;
+}
+
+.adm-bo-home {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-block-end: 16px;
+}
+.adm-bo-panes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+@media (max-width: 767px) {
+  .adm-bo-panes { grid-template-columns: 1fr; }
+}
+.adm-bo-pane {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-block-start: 3px solid #0F172A;
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+.adm-bo-pane-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: #0F172A;
+  margin-block-end: 10px;
+}
+.adm-bo-pane-head svg { color: #D97706; flex-shrink: 0; }
+.adm-bo-empty {
+  margin: 0;
+  font-size: 0.78125rem;
+  color: #64748B;
+  line-height: 1.5;
+}
+.adm-bo-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.adm-bo-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid #CBD5E1;
+  background: #F8FAFC;
+  font-size: 0.78125rem;
+  font-weight: 600;
+  color: #1E293B;
+  text-decoration: none;
+}
+.adm-bo-chip a {
+  color: inherit;
+  text-decoration: none;
+}
+.adm-bo-chip:hover, .adm-bo-chip a:hover {
+  border-color: #0284C7;
+  color: #0369A1;
+}
+.adm-bo-chip button {
+  background: none;
+  border: 0;
+  padding: 0 2px;
+  font-size: 0.875rem;
+  line-height: 1;
+  color: #64748B;
+  cursor: pointer;
+}
+.adm-bo-chip button:hover { color: #B91C1C; }
+
+.adm-bo-mod-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 8px;
+}
+.adm-bo-mod-tile {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid #E2E8F0;
+  border-inline-start: 3px solid #D97706;
+  border-radius: 8px;
+  background: #FFFFFF;
+  color: #0F172A;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: start;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.adm-bo-mod-tile:hover {
+  border-color: #0284C7;
+  background: #F8FAFC;
+}
+.adm-bo-mod-tile svg { color: #0284C7; flex-shrink: 0; }
+.adm-bo-mod-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adm-bo-mod-count {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.75rem;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #F1F5F9;
+  color: #334155;
+}
+
+.adm-about-modal {
+  max-width: 480px;
+}
+.adm-about-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-block-end: 12px;
+}
+.adm-about-head h3 { margin: 0; }
+.adm-about-close {
+  background: transparent;
+  border: 1px solid #334155;
+  border-radius: 6px;
+  color: #94A3B8;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.adm-about-close:hover { color: #F8FAFC; border-color: #64748B; }
+.adm-about-grid {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  gap: 8px 12px;
+  margin: 0 0 16px;
+  font-size: 0.8125rem;
+}
+.adm-about-grid dt {
+  color: #94A3B8;
+  font-weight: 600;
+}
+.adm-about-grid dd {
+  margin: 0;
+  color: #F8FAFC;
+  font-weight: 500;
+}

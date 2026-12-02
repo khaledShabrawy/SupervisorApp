@@ -9,6 +9,7 @@ import { exportToCsv } from '@/lib/csv-export';
 import EmptyState from '@/components/EmptyState';
 import { ErrorState } from '@/components/States';
 import { t } from '@/i18n';
+import { sanitizeSavedReports } from './admin-shell-policy';
 
 // Column name aliases used to match filter fields against any view's columns
 const FILTER_ALIASES: Record<string, string[]> = {
@@ -104,8 +105,9 @@ const SOURCES = [
 function storeKey(cid: string) { return `mydan_reports_${cid}`; }
 
 function loadReports(cid: string): ReportConfig[] {
-  try { return JSON.parse(localStorage.getItem(storeKey(cid)) ?? '[]'); }
-  catch { return []; }
+  try {
+    return sanitizeSavedReports(JSON.parse(localStorage.getItem(storeKey(cid)) ?? '[]')) as ReportConfig[];
+  } catch { return []; }
 }
 
 function persist(cid: string, list: ReportConfig[]) {

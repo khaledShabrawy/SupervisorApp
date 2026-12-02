@@ -311,7 +311,7 @@ export default function AdminDashboard() {
           num={d?.onBeatVisits ?? 0}
           den={d?.totalGeoVisits ?? 0}
           loading={loading}
-          color="#A78BFA"
+          color="#0284C7"
         />
       </div>
 
