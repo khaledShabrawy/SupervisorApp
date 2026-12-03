@@ -10,6 +10,7 @@ import {
 } from '@/lib/admin-data';
 import { useSupervisors } from '@/lib/data';
 import { fmtDate, fmtTime, num } from '@/lib/format';
+import { exportToCsv } from '@/lib/csv-export';
 import { SkeletonList, ErrorState } from '@/components/States';
 import EmptyState from '@/components/EmptyState';
 import { t } from '@/i18n';
@@ -221,54 +222,37 @@ export default function AdminShelfShare() {
     }));
   }, [filteredAudits]);
 
-  // Export Executive FMCG CSV
+  // Export Executive FMCG CSV (formula-safe via exportToCsv)
   const exportExcel = useCallback(() => {
     if (!filteredAudits || filteredAudits.length === 0) return;
-    const headers = [
-      t('التاريخ'),
-      t('الوقت'),
-      t('المشرف'),
-      t('كود المشرف'),
-      t('العميل'),
-      t('الفرع'),
-      t('حصتنا (وجهات)'),
-      t('المنافس (وجهات)'),
-      t('حصة العرض') + ' %',
-      t('تقييم الرف'),
-      t('حالة المتجر النموذجي'),
-      t('الأصناف الناقصة'),
-      t('ملخص الذكاء الاصطناعي'),
-    ];
-    const rows = filteredAudits.map((a) => {
-      const score = a.audit_score ?? 0;
-      const status = score >= 80 ? t('متجر نموذجي') : score >= 65 ? t('عرض تجاري جيد') : score >= 45 ? t('يحتاج تحسينات') : t('أداء ضعيف');
-      const oos = (a.ai_detailed_report?.out_of_stock_items || a.ai_detailed_report?.target_brand_metrics?.oos_items || []).join(' | ');
-
-      return [
-        a.audited_at ? fmtDate(a.audited_at) : (a.created_at ? fmtDate(a.created_at) : '—'),
-        a.audited_at ? fmtTime(a.audited_at) : '—',
-        `"${(a.supervisor_name || '').replace(/"/g, '""')}"`,
-        `"${(a.supervisor_code || '').replace(/"/g, '""')}"`,
-        `"${(a.customer_name || '').replace(/"/g, '""')}"`,
-        `"${(a.branch_name || '').replace(/"/g, '""')}"`,
-        a.our_facings ?? 0,
-        a.competitor_facings ?? 0,
-        a.shelf_share_pct != null ? `${a.shelf_share_pct}%` : '—',
-        a.audit_score != null ? `${a.audit_score}%` : '—',
-        `"${status}"`,
-        `"${oos.replace(/"/g, '""')}"`,
-        `"${(a.audit_summary_ar || '').replace(/"/g, '""')}"`,
-      ];
-    });
-
-    const csvContent = '\uFEFF' + [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `executive-shelf-report-${new Date().toISOString().slice(0, 10)}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
+    exportToCsv<AdminShelfAuditRow>(
+      `executive-shelf-report-${new Date().toISOString().slice(0, 10)}`,
+      [
+        { header: t('التاريخ'), accessor: (a) => a.audited_at ? fmtDate(a.audited_at) : (a.created_at ? fmtDate(a.created_at) : '—') },
+        { header: t('الوقت'), accessor: (a) => a.audited_at ? fmtTime(a.audited_at) : '—' },
+        { header: t('المشرف'), accessor: (a) => a.supervisor_name || '' },
+        { header: t('كود المشرف'), accessor: (a) => a.supervisor_code || '' },
+        { header: t('العميل'), accessor: (a) => a.customer_name || '' },
+        { header: t('الفرع'), accessor: (a) => a.branch_name || '' },
+        { header: t('حصتنا (وجهات)'), accessor: (a) => a.our_facings ?? 0 },
+        { header: t('المنافس (وجهات)'), accessor: (a) => a.competitor_facings ?? 0 },
+        { header: t('حصة العرض') + ' %', accessor: (a) => a.shelf_share_pct != null ? `${a.shelf_share_pct}%` : '—' },
+        { header: t('تقييم الرف'), accessor: (a) => a.audit_score != null ? `${a.audit_score}%` : '—' },
+        {
+          header: t('حالة المتجر النموذجي'),
+          accessor: (a) => {
+            const score = a.audit_score ?? 0;
+            return score >= 80 ? t('متجر نموذجي') : score >= 65 ? t('عرض تجاري جيد') : score >= 45 ? t('يحتاج تحسينات') : t('أداء ضعيف');
+          },
+        },
+        {
+          header: t('الأصناف الناقصة'),
+          accessor: (a) => (a.ai_detailed_report?.out_of_stock_items || a.ai_detailed_report?.target_brand_metrics?.oos_items || []).join(' | '),
+        },
+        { header: t('ملخص الذكاء الاصطناعي'), accessor: (a) => a.audit_summary_ar || '' },
+      ],
+      filteredAudits,
+    );
   }, [filteredAudits]);
 
   return (

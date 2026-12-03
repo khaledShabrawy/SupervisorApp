@@ -20,7 +20,7 @@ import { Chip, SelectOption, useInput, useRefetch } from './shared';
 import { t } from '@/i18n';
 import { confirm } from '@/lib/confirm';
 
-export const ROLE: Record<string, string> = { admin: t('مدير'), supervisor: t('مشرف'), senior_supervisor: t('مشرف أول'), branch_manager: t('مدير فرع'), super_admin: t('مدير أعلى') };
+export const ROLE: Record<string, string> = { admin: t('مدير'), supervisor: t('مشرف'), senior_supervisor: t('مشرف أول'), branch_manager: t('مدير فرع'), manager: t('مدير'), super_admin: t('مدير أعلى') };
 type AssetType = { id: string; name_ar: string; name_en: string | null; icon: string; color: string; requires_qr: boolean; is_active: boolean };
 
 function useAssetTypes() {

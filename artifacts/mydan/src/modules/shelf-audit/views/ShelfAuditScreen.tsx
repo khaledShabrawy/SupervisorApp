@@ -668,20 +668,22 @@ export default function ShelfAuditScreen() {
           </a>
         </div>
       )}
-      <div className="row center" style={{ marginTop: -4, marginBottom: 4 }}>
-        <span
-          className={`badge ${score != null && score >= 85 ? 'b-green' : score != null && score >= 70 ? 'b-blue' : score != null && score >= 50 ? 'b-amber' : 'b-red'}`}
-          style={{ fontSize: 13, padding: '4px 12px', fontWeight: 600 }}
-        >
-          {score != null && score >= 85
-            ? t('متجر نموذجي (Perfect Store)')
-            : score != null && score >= 70
-              ? t('عرض تجاري جيد')
-              : score != null && score >= 50
-                ? t('يحتاج تحسينات')
-                : t('أداء ضعيف بحاجة لمعالجة')}
-        </span>
-      </div>
+      {score != null && (
+        <div className="row center" style={{ marginTop: -4, marginBottom: 4 }}>
+          <span
+            className={`badge ${score >= 85 ? 'b-green' : score >= 70 ? 'b-blue' : score >= 50 ? 'b-amber' : 'b-red'}`}
+            style={{ fontSize: 13, padding: '4px 12px', fontWeight: 600 }}
+          >
+            {score >= 85
+              ? t('متجر نموذجي (Perfect Store)')
+              : score >= 70
+                ? t('عرض تجاري جيد')
+                : score >= 50
+                  ? t('يحتاج تحسينات')
+                  : t('أداء ضعيف بحاجة لمعالجة')}
+          </span>
+        </div>
+      )}
 
       {audit.audit_summary_ar && (
         <div style={{ background: 'var(--card-subtle, rgba(0,0,0,0.03))', borderRadius: 12, padding: 14, fontWeight: 600 }}>
