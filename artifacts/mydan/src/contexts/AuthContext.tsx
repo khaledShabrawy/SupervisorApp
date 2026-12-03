@@ -6,30 +6,20 @@ import { isAuthorizedSupervisor } from '@/lib/policy';
 import { signInErrorMessage } from '@/lib/auth-errors';
 import type { Supervisor } from '@/types/database';
 import { notify } from '@/lib/toast';
+import { getPendingCount } from '@/lib/offline-sync';
+import {
+  ACTIVITY_THROTTLE_MS,
+  clearActivityStorage,
+  evaluateInactivity,
+  INACTIVITY_TIMEOUT_MS,
+  LAST_ACTIVITY_KEY,
+  readLastActivityMs,
+  writeLastActivityMs,
+} from '@/lib/session-timeout';
+import { SessionTimeoutDialog } from '@/components/SessionTimeoutDialog';
 import { t } from '@/i18n';
 
-export const INACTIVITY_TIMEOUT_MS = 15 * 60 * 60 * 1000; // 15 hours
-export const LAST_ACTIVITY_KEY = 'mydan_last_activity_timestamp';
-
-function isSessionExpired(): boolean {
-  try {
-    const lastActivityStr = localStorage.getItem(LAST_ACTIVITY_KEY);
-    if (!lastActivityStr) return false;
-    const lastActivity = Number(lastActivityStr);
-    if (isNaN(lastActivity)) return false;
-    return Date.now() - lastActivity >= INACTIVITY_TIMEOUT_MS;
-  } catch {
-    return false;
-  }
-}
-
-function recordActivity() {
-  try {
-    localStorage.setItem(LAST_ACTIVITY_KEY, Date.now().toString());
-  } catch {
-    // Ignore storage quota or access restriction issues
-  }
-}
+export { INACTIVITY_TIMEOUT_MS, LAST_ACTIVITY_KEY };
 
 interface AuthValue {
   session: Session | null; user: User | null; supervisor: Supervisor | null;
@@ -50,6 +40,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const currentUser = useRef<string | null>(null);
   const lastActivityTime = useRef(Date.now());
   const isTimingOut = useRef(false);
+  const [warningSecondsLeft, setWarningSecondsLeft] = useState<number | null>(null);
+  const warningOpenRef = useRef(false);
+  const offlineGuardNotifiedRef = useRef(false);
+
+  const getSafePendingCount = useCallback((companyId?: string, supervisorId?: string) => {
+    try {
+      return getPendingCount(companyId, supervisorId);
+    } catch {
+      return 0;
+    }
+  }, []);
+
+  const markActive = useCallback(() => {
+    const now = Date.now();
+    lastActivityTime.current = now;
+    writeLastActivityMs(now);
+    warningOpenRef.current = false;
+    setWarningSecondsLeft(null);
+    offlineGuardNotifiedRef.current = false;
+  }, []);
 
   const synchronize = useCallback(async (next: Session | null) => {
     const epoch = ++generation.current;
@@ -98,11 +108,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     ++generation.current; currentUser.current = null;
-    try {
-      localStorage.removeItem(LAST_ACTIVITY_KEY);
-    } catch {
-      // ignore
-    }
+    clearActivityStorage();
+    warningOpenRef.current = false;
+    setWarningSecondsLeft(null);
+    offlineGuardNotifiedRef.current = false;
     setSupervisor(null); supervisorRef.current = null; setSession(null); setError(null); setLoading(false);
     await cache.cancelQueries(); cache.clear();
     const { error: failure } = await supabase.auth.signOut({ scope: 'local' });
@@ -113,17 +122,49 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (isTimingOut.current) return;
     isTimingOut.current = true;
     try {
-      try {
-        localStorage.removeItem(LAST_ACTIVITY_KEY);
-      } catch {
-        // ignore
-      }
-      notify(t('انتهت مهلة الجلسة لعدم النشاط (١٥ ساعة). يرجى تسجيل الدخول مجدداً.'), 'info');
+      clearActivityStorage();
+      warningOpenRef.current = false;
+      setWarningSecondsLeft(null);
+      notify(t('انتهت مهلة الجلسة لعدم النشاط (١٥ دقيقة). يرجى تسجيل الدخول مجدداً.'), 'info');
       await signOut().catch(() => {});
     } finally {
       isTimingOut.current = false;
     }
   }, [signOut]);
+
+  const evaluateCurrentSession = useCallback(() => {
+    if (window.location.pathname.replace(/\/$/, '').endsWith('/set-password')) return;
+    const online = typeof navigator === 'undefined' ? true : navigator.onLine;
+    const sup = supervisorRef.current;
+    const result = evaluateInactivity({
+      lastActivityMs: readLastActivityMs() ?? lastActivityTime.current,
+      online,
+      pendingOfflineCount: getSafePendingCount(sup?.company_id, sup?.id),
+    });
+    if (result.state === 'expired') {
+      warningOpenRef.current = false;
+      setWarningSecondsLeft(null);
+      void triggerTimeout();
+    } else if (result.state === 'protected_offline') {
+      const now = Date.now();
+      lastActivityTime.current = now;
+      writeLastActivityMs(now);
+      if (warningOpenRef.current) {
+        warningOpenRef.current = false;
+        setWarningSecondsLeft(null);
+      }
+      if (!offlineGuardNotifiedRef.current) {
+        offlineGuardNotifiedRef.current = true;
+        notify(t('تم تمديد الجلسة مؤقتاً لوجود عمليات محفوظة بدون اتصال بالإنترنت.'), 'info');
+      }
+    } else if (result.state === 'warn') {
+      warningOpenRef.current = true;
+      setWarningSecondsLeft(result.secondsLeft);
+    } else if (warningOpenRef.current) {
+      warningOpenRef.current = false;
+      setWarningSecondsLeft(null);
+    }
+  }, [getSafePendingCount, triggerTimeout]);
 
   useEffect(() => {
     let alive = true;
@@ -132,7 +173,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, next) => {
       if (event === 'INITIAL_SESSION' || signingIn.current) return;
       if (event === 'SIGNED_OUT') {
-        try { localStorage.removeItem(LAST_ACTIVITY_KEY); } catch {}
+        clearActivityStorage();
+        warningOpenRef.current = false;
+        setWarningSecondsLeft(null);
       }
       // Never await Supabase requests inside its auth lock callback.
       const timer = setTimeout(() => {
@@ -147,14 +190,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setLoading(false);
         setError(t('تعذر استعادة الجلسة. أعد تسجيل الدخول.'));
       } else if (data.session) {
-        if (isSessionExpired() && !window.location.pathname.replace(/\/$/, '').endsWith('/set-password')) {
-          try { localStorage.removeItem(LAST_ACTIVITY_KEY); } catch {}
-          notify(t('انتهت مهلة الجلسة لعدم النشاط (١٥ ساعة). يرجى تسجيل الدخول مجدداً.'), 'info');
+        const initialStatus = evaluateInactivity({
+          lastActivityMs: readLastActivityMs(),
+          online: typeof navigator === 'undefined' ? true : navigator.onLine,
+          pendingOfflineCount: getSafePendingCount(),
+        });
+        if (initialStatus.state === 'expired' && !window.location.pathname.replace(/\/$/, '').endsWith('/set-password')) {
+          clearActivityStorage();
+          notify(t('انتهت مهلة الجلسة لعدم النشاط (١٥ دقيقة). يرجى تسجيل الدخول مجدداً.'), 'info');
           void supabase.auth.signOut({ scope: 'local' }).catch(() => {});
           void synchronize(null);
         } else {
-          if (!localStorage.getItem(LAST_ACTIVITY_KEY)) {
-            recordActivity();
+          if (!readLastActivityMs() || initialStatus.state === 'protected_offline') {
+            writeLastActivityMs();
           }
           void synchronize(data.session);
         }
@@ -166,55 +214,77 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       alive = false; ++generation.current;
       timers.forEach(clearTimeout); subscription.unsubscribe();
     };
-  }, [synchronize]);
+  }, [getSafePendingCount, synchronize]);
 
-  // Inactivity tracking (15 hours timeout)
+  // Inactivity tracking (15 minutes timeout with 60s countdown & offline queue guard)
   useEffect(() => {
-    if (!session) return;
+    if (!session) {
+      warningOpenRef.current = false;
+      setWarningSecondsLeft(null);
+      offlineGuardNotifiedRef.current = false;
+      return;
+    }
 
-    lastActivityTime.current = Date.now();
+    if (!readLastActivityMs()) {
+      markActive();
+    }
 
     const handleUserActivity = () => {
-      if (isSessionExpired()) {
-        void triggerTimeout();
+      if (warningOpenRef.current) return;
+      const now = Date.now();
+      const sup = supervisorRef.current;
+      const status = evaluateInactivity({
+        lastActivityMs: readLastActivityMs() ?? lastActivityTime.current,
+        nowMs: now,
+        online: typeof navigator === 'undefined' ? true : navigator.onLine,
+        pendingOfflineCount: getSafePendingCount(sup?.company_id, sup?.id),
+      });
+      if (status.state === 'expired' || status.state === 'warn') {
+        evaluateCurrentSession();
         return;
       }
-      const now = Date.now();
-      if (now - lastActivityTime.current >= 30_000) {
+      if (now - lastActivityTime.current >= ACTIVITY_THROTTLE_MS) {
         lastActivityTime.current = now;
-        recordActivity();
+        writeLastActivityMs(now);
+        offlineGuardNotifiedRef.current = false;
       }
     };
 
     const handleVisibilityOrFocus = () => {
       if (document.visibilityState === 'visible') {
-        if (isSessionExpired()) {
-          void triggerTimeout();
-        } else {
+        evaluateCurrentSession();
+        if (!warningOpenRef.current && !isTimingOut.current) {
           lastActivityTime.current = Date.now();
-          recordActivity();
+          writeLastActivityMs(lastActivityTime.current);
         }
       }
+    };
+
+    const handleOnline = () => {
+      offlineGuardNotifiedRef.current = false;
+      lastActivityTime.current = Date.now();
+      writeLastActivityMs(lastActivityTime.current);
     };
 
     const events: (keyof WindowEventMap)[] = ['mousedown', 'keydown', 'touchstart', 'scroll', 'click'];
     events.forEach((evt) => window.addEventListener(evt, handleUserActivity, { passive: true }));
     document.addEventListener('visibilitychange', handleVisibilityOrFocus);
     window.addEventListener('focus', handleVisibilityOrFocus);
+    window.addEventListener('online', handleOnline);
 
+    const intervalMs = warningSecondsLeft !== null ? 1_000 : 10_000;
     const interval = setInterval(() => {
-      if (isSessionExpired()) {
-        void triggerTimeout();
-      }
-    }, 60_000);
+      evaluateCurrentSession();
+    }, intervalMs);
 
     return () => {
       events.forEach((evt) => window.removeEventListener(evt, handleUserActivity));
       document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
       window.removeEventListener('focus', handleVisibilityOrFocus);
+      window.removeEventListener('online', handleOnline);
       clearInterval(interval);
     };
-  }, [session, triggerTimeout]);
+  }, [session, warningSecondsLeft, evaluateCurrentSession, getSafePendingCount, markActive]);
 
   // Re-verify supervisor profile every 10 minutes to catch mid-session deactivation.
   useEffect(() => {
@@ -232,20 +302,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (epoch !== generation.current) return;
       if (failure) throw new Error(signInErrorMessage(failure));
       if (!data.session) throw new Error(t('لم تُنشأ جلسة دخول. تحقق من تفعيل حسابك.'));
-      recordActivity();
-      lastActivityTime.current = Date.now();
+      markActive();
       await synchronize(data.session);
     } catch (failure) {
       if (epoch === generation.current) { setLoading(false); setError(failure instanceof Error ? failure.message : t('تعذر تسجيل الدخول.')); }
       throw failure;
     } finally { signingIn.current = false; }
-  }, [synchronize]);
+  }, [markActive, synchronize]);
 
   return <Context.Provider value={{
     session, user: session?.user ?? null, supervisor, isLoading,
     isAuthenticated: !!session && !!supervisor, error, signIn, signOut,
     retryProfile: () => synchronize(session),
-  }}>{children}</Context.Provider>;
+  }}>
+    {children}
+    <SessionTimeoutDialog
+      secondsLeft={session ? warningSecondsLeft : null}
+      onContinue={markActive}
+      onSignOutNow={() => { void signOut(); }}
+    />
+  </Context.Provider>;
 }
 export function useAuth(): AuthValue {
   const value = useContext(Context);

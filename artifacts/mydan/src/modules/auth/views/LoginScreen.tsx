@@ -194,7 +194,7 @@ export default function LoginScreen() {
               <h1 className="lp-title">{t('مرحباً بعودتك')}</h1>
               <p className="lp-subtitle">{t('سجّل دخولك للمتابعة والرقابة الميدانية')}</p>
 
-              <form onSubmit={ctrl.handleSubmit} className="col" style={{ gap: 14 }}>
+              <form onSubmit={ctrl.handleSubmit} autoComplete="off" className="col" style={{ gap: 14 }}>
 
                 {/* Email */}
                 <div className="lp-field">
@@ -205,7 +205,10 @@ export default function LoginScreen() {
                     dir="ltr"
                     placeholder="name@company.com"
                     aria-label={t('البريد الإلكتروني')}
-                    autoComplete="username"
+                    name="mydan_login_email"
+                    autoComplete="off"
+                    data-lpignore="true"
+                    data-form-type="other"
                     required
                     value={ctrl.email}
                     onChange={(e) => ctrl.setEmail(e.target.value)}
@@ -223,7 +226,10 @@ export default function LoginScreen() {
                       dir="ltr"
                       placeholder="••••••••"
                       aria-label={t('كلمة المرور')}
-                      autoComplete="current-password"
+                      name="mydan_login_secret"
+                      autoComplete="new-password"
+                      data-lpignore="true"
+                      data-form-type="other"
                       required
                       value={ctrl.password}
                       onChange={(e) => ctrl.setPassword(e.target.value)}
@@ -313,7 +319,7 @@ export default function LoginScreen() {
               <h1 className="lp-title" style={{ fontSize: 24 }}>{t('استعادة كلمة المرور')}</h1>
               <p className="lp-subtitle">{t('أدخل بريدك الإلكتروني وسنرسل رابط إعادة التعيين')}</p>
 
-              <form onSubmit={ctrl.handleForgot} className="col" style={{ gap: 14 }}>
+              <form onSubmit={ctrl.handleForgot} autoComplete="off" className="col" style={{ gap: 14 }}>
                 <div className="lp-field">
                   <label className="lp-label" htmlFor={ctrl.forgot ? "recovery-email" : "login-email"}>{t('البريد الإلكتروني')}</label>
                   <input
@@ -322,7 +328,7 @@ export default function LoginScreen() {
                     dir="ltr"
                     placeholder="name@company.com"
                     required
-                    id="recovery-email" autoComplete="email" value={ctrl.forgotEmail}
+                    id="recovery-email" name="mydan_recovery_email" autoComplete="off" data-lpignore="true" value={ctrl.forgotEmail}
                     onChange={(e) => ctrl.setForgotEmail(e.target.value)}
                   />
                 </div>
