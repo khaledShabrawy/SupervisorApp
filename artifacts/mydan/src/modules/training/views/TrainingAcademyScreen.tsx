@@ -376,7 +376,7 @@ export default function TrainingAcademyScreen() {
       {/* Academy Header */}
       <PageTitle>
         <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <GraduationCap size={24} color="#1A56DB" /> {t('أكاديمية التطوير والجدارات البيعية')}
+          <GraduationCap size={24} color="#7C3AED" /> {t('أكاديمية التطوير والجدارات البيعية')}
         </span>
       </PageTitle>
 
@@ -605,12 +605,12 @@ export default function TrainingAcademyScreen() {
               {/* Courses Overview Banner */}
               <div
                 style={{
-                  background: 'linear-gradient(135deg, #0F172A 0%, #1E3A8A 100%)',
+                  background: 'linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%)',
                   color: '#fff',
                   padding: 16,
                   borderRadius: 14,
                   marginBottom: 16,
-                  border: '1px solid rgba(255,255,255,0.08)',
+                  boxShadow: '0 4px 15px rgba(124, 58, 237, 0.25)',
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
@@ -642,7 +642,7 @@ export default function TrainingAcademyScreen() {
                       onClick={() => selectCourse(course.id)}
                     >
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                        <span style={{ background: '#E0F2FE', color: '#0369A1', fontSize: 11.5, fontWeight: 'bold', padding: '2px 8px', borderRadius: 16 }}>
+                        <span style={{ background: '#F3E8FF', color: '#6B21A8', fontSize: 11.5, fontWeight: 'bold', padding: '2px 8px', borderRadius: 16 }}>
                           {t(course.category)}
                         </span>
                         <span style={{ fontSize: 12, color: '#64748B' }}>
@@ -677,13 +677,12 @@ export default function TrainingAcademyScreen() {
                       </div>
 
                       <button
-                        type="button"
                         className="btn sm"
                         style={{
                           width: '100%',
                           marginTop: 12,
                           fontSize: 13,
-                          background: course.progress_pct === 100 ? '#059669' : '#1A56DB',
+                          background: course.progress_pct === 100 ? '#059669' : '#4F46E5',
                           color: '#fff',
                           borderRadius: 8,
                           padding: '8px',
@@ -711,7 +710,7 @@ export default function TrainingAcademyScreen() {
               padding: 16,
               borderRadius: 14,
               marginBottom: 16,
-              borderInlineStart: '4px solid #F59E0B',
+              borderRight: '4px solid #F59E0B',
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -760,7 +759,7 @@ export default function TrainingAcademyScreen() {
                   <div
                     style={{
                       background: '#F8FAFC',
-                      borderInlineStart: '3px solid #1A56DB',
+                      borderRight: '3px solid #3B82F6',
                       padding: '10px 12px',
                       borderRadius: 8,
                       fontSize: 13.5,
@@ -853,12 +852,12 @@ export default function TrainingAcademyScreen() {
           {/* Quiz Header Card */}
           <div
             style={{
-              background: '#065F46',
+              background: 'linear-gradient(135deg, #059669 0%, #047857 100%)',
               color: '#fff',
               padding: 16,
-              borderRadius: 12,
-              border: '1px solid #047857',
+              borderRadius: 14,
               marginBottom: 16,
+              boxShadow: '0 4px 15px rgba(5, 150, 105, 0.25)',
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -1004,7 +1003,7 @@ export default function TrainingAcademyScreen() {
                     type="button"
                     className="btn"
                     onClick={() => setShowCertificate(true)}
-                    style={{ flex: 2, padding: 10, fontSize: 13, background: '#1A56DB', color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
+                    style={{ flex: 2, padding: 10, fontSize: 13, background: '#7C3AED', color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
                   >
                     <Award size={16} /> {t('عرض ملخص التدريب الذاتي')}
                   </button>
@@ -1021,12 +1020,12 @@ export default function TrainingAcademyScreen() {
           {/* Badges Overview Header */}
           <div
             style={{
-              background: 'linear-gradient(135deg, #0F172A 0%, #1E3A8A 100%)',
+              background: 'linear-gradient(135deg, #7C3AED 0%, #4F46E5 100%)',
               color: '#fff',
               padding: 18,
               borderRadius: 14,
               marginBottom: 16,
-              border: '1px solid rgba(255,255,255,0.08)',
+              boxShadow: '0 4px 15px rgba(124, 58, 237, 0.25)',
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -1105,9 +1104,9 @@ export default function TrainingAcademyScreen() {
             <div
               className="card col between"
               style={{
-                borderTop: '4px solid #1A56DB',
+                borderTop: '4px solid #7C3AED',
                 padding: 16,
-                background: isCertified ? '#EFF6FF' : '#FFFFFF',
+                background: isCertified ? '#F5F3FF' : '#FFFFFF',
               }}
             >
               <div>
@@ -1131,7 +1130,7 @@ export default function TrainingAcademyScreen() {
                     type="button"
                     className="btn sm"
                     onClick={() => setShowCertificate(true)}
-                    style={{ width: '100%', fontSize: 12.5, background: '#1A56DB', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
+                    style={{ width: '100%', fontSize: 12.5, background: '#7C3AED', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
                   >
                     <Award size={14} /> {t('استعراض ملخص التدريب')}
                   </button>
@@ -1160,22 +1159,21 @@ export default function TrainingAcademyScreen() {
             aria-labelledby="self-study-result-title"
             tabIndex={-1}
             onClick={(e) => e.stopPropagation()}
-              style={{
+            style={{
               background: '#FFFFFF',
               maxWidth: 620,
               width: '100%',
-              borderRadius: 14,
+              borderRadius: 16,
               padding: 24,
-              border: '2px solid #D97706',
+              boxShadow: '0 20px 50px rgba(0,0,0,0.3)',
+              border: '8px double #D97706',
               position: 'relative',
               textAlign: 'center',
             }}
           >
             {/* Certificate Header Banner */}
             <div style={{ borderBottom: '2px solid #E2E8F0', paddingBottom: 16, marginBottom: 16 }}>
-              <div style={{ width: 48, height: 48, margin: '0 auto 8px', borderRadius: 12, background: '#FFFBEB', color: '#D97706', display: 'grid', placeItems: 'center' }}>
-                <Award size={26} />
-              </div>
+              <div style={{ fontSize: 36, marginBottom: 4 }}>🏆</div>
               <h2 id="self-study-result-title" style={{ margin: 0, fontSize: 22, color: '#0F172A' }}>
                 {t('ملخص نتيجة التدريب الذاتي FMCG')}
               </h2>

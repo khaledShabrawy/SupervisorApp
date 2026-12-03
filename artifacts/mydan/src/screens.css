@@ -1,37 +1,20 @@
-.s-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:none}
+.s-card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:none}
 .login{justify-content:center;padding:24px;background:var(--color-bg)}
 .s-login-logo{width:72px;height:72px;border-radius:50%;background:var(--color-primary);color:var(--primary-foreground);display:grid;place-items:center;font-size:34px;font-weight:700;margin:0 auto;object-fit:cover}
 .s-login-card{display:flex;flex-direction:column;gap:14px;text-align:center}
 .s-pw{position:relative}.s-pw .icon-btn{position:absolute;inset-inline-start:2px;top:2px;color:var(--muted)}
 .s-pw .input{padding-inline-start:50px}
-/* Three KPIs always fit side by side — architectural flat surface matching Web Admin (design-taste-frontend). */
+/* Three KPIs always fit side by side — no horizontal scroll that clips the last card. */
 .s-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.s-kpis>.kpi{padding:11px 10px;gap:6px;min-width:0;border-radius:12px;border:1px solid #E2E8F0;border-inline-start:1px solid #E2E8F0;background:#FFFFFF;box-shadow:none}
-.s-kpis>.kpi .row{gap:6px;font-size:12px;line-height:1.3;align-items:center}
+.s-kpis>.kpi{padding:10px 8px;gap:4px;min-width:0}
+.s-kpis>.kpi .row{gap:4px;font-size:12px;line-height:1.3;align-items:flex-start}
 .s-kpis>.kpi .row>span:last-child{overflow-wrap:anywhere}
-.s-kpis>.kpi .kpi-ic{width:26px;height:26px;border-radius:7px;display:inline-grid;place-items:center;flex:none;background:color-mix(in srgb,var(--kc,var(--color-primary,#1A56DB)) 10%,#FFFFFF);color:var(--kc,var(--color-primary,#1A56DB))}
-.s-kpis>.kpi .kpi-title{font-size:11.5px;font-weight:600;color:#475569}
-.s-kpis>.kpi .big{font-size:22px;font-weight:700;color:#0F172A;font-variant-numeric:tabular-nums;letter-spacing:-0.02em}
+.s-kpis>.kpi .big{font-size:24px}
 .s-acts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .s-acts>:last-child:nth-child(odd){grid-column:1/-1}
 .s-act{min-height:92px;border-radius:16px;border:0;color:#fff;font:inherit;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;text-align:center}
 .s-act:active{transform:scale(.97)}
-.s-green{background:#108981}.s-blue{background:#1A56DB}.s-orange{background:#C2570C}.s-sky{background:#0369A1}
-
-/* Mobile Salesbuzz As Modules — unified with Admin Architectural Design System */
-.mod-section{display:flex;flex-direction:column;gap:8px}
-.mod-head{display:flex;align-items:center;justify-content:space-between;font-size:12.5px;font-weight:700;color:#475569;padding-inline:2px;letter-spacing:0.01em}
-.mod-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-.mod-grid>:last-child:nth-child(odd){grid-column:1/-1}
-.mod-tile{appearance:none;width:100%;min-height:72px;padding:12px;border-radius:12px;background:#FFFFFF;border:1px solid #E2E8F0;border-inline-start:3px solid var(--mc,#1A56DB);color:#0F172A;font:inherit;display:flex;align-items:center;gap:10px;text-align:start;cursor:pointer;box-shadow:none;transition:transform 90ms ease,border-color 140ms ease,background-color 140ms ease}
-.mod-tile:hover{border-color:#CBD5E1;background:#F8FAFC}
-.mod-tile:active{transform:translateY(1px) scale(0.985)}
-.mod-tile:focus-visible{outline:2px solid var(--color-primary,#1A56DB);outline-offset:2px}
-.mod-tile-primary{background:#F8FAFF;border-color:#BFDBFE}
-.mod-tile__ic{width:38px;height:38px;border-radius:10px;display:inline-grid;place-items:center;flex:none;background:color-mix(in srgb,var(--mc,#1A56DB) 11%,#FFFFFF);color:var(--mc,#1A56DB)}
-.mod-tile__body{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px}
-.mod-tile__title{font-size:13.5px;font-weight:700;color:#0F172A;line-height:1.25}
-.mod-tile__sub{font-size:11.5px;font-weight:500;color:#64748B;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.s-green{background:#108981}.s-blue{background:#1A56DB}.s-orange{background:#C2570C}.s-purple{background:#0369A1}
 .s-row{width:100%;text-align:start;font:inherit;color:inherit;display:flex;gap:10px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;min-height:56px}
 button.s-row{cursor:pointer}
 .s-steps{display:flex;gap:6px}.s-steps>div{flex:1;text-align:center;font-size:13px;font-weight:700;padding:8px 4px;border-radius:10px;background:#E8ECF2;color:var(--muted)}
@@ -69,7 +52,7 @@ button.s-row{cursor:pointer}
   align-items: center;
   justify-content: center;
   padding: 24px 16px;
-  background: #F4F6F9;
+  background: #EEF2FF;
 }
 
 .login-shell {

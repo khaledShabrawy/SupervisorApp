@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { AlertTriangle, BarChart3, Camera, CheckCircle2, ClipboardList, Download, FileText, Package, RefreshCw, Save, ScanSearch, Target, Trash2 } from '@/components/Icons';
+import { AlertTriangle, Camera, CheckCircle2, Download, FileText, RefreshCw, Save, ScanSearch, Trash2 } from '@/components/Icons';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAppSettings } from '@/contexts/AppSettingsContext';
 import { useRealtime } from '@/hooks/useRealtime';
@@ -239,7 +239,7 @@ export default function ShelfAuditScreen() {
   }, [report.root_cause, report.audit_notes]);
 
   const handlePickCause = useCallback(async (cause: string) => {
-    if (!audit?.id) return;
+    if (!audit?.id || !supervisor?.company_id || !supervisor?.id) return;
     const nextCause = selectedCause === cause ? '' : cause;
     setSelectedCause(nextCause);
     setIsUpdatingCause(true);
@@ -252,7 +252,11 @@ export default function ShelfAuditScreen() {
       const { error } = await supabase
         .from('shelf_audit')
         .update({ ai_detailed_report: updatedReport })
-        .eq('id', audit.id);
+        .eq('id', audit.id)
+        .eq('company_id', supervisor.company_id)
+        .eq('supervisor_id', supervisor.id)
+        .select('id')
+        .single();
       if (error) throw error;
       if (nextCause) {
         notify(t('تم تسجيل سبب الملاحظة: {cause}', { cause: nextCause }), 'success');
@@ -263,10 +267,10 @@ export default function ShelfAuditScreen() {
     } finally {
       setIsUpdatingCause(false);
     }
-  }, [audit?.id, report, selectedCause, auditNotes, refetch]);
+  }, [audit?.id, supervisor?.company_id, supervisor?.id, report, selectedCause, auditNotes, refetch]);
 
   const handleSaveNotes = useCallback(async () => {
-    if (!audit?.id) return;
+    if (!audit?.id || !supervisor?.company_id || !supervisor?.id) return;
     setIsUpdatingCause(true);
     try {
       const updatedReport = {
@@ -277,7 +281,11 @@ export default function ShelfAuditScreen() {
       const { error } = await supabase
         .from('shelf_audit')
         .update({ ai_detailed_report: updatedReport })
-        .eq('id', audit.id);
+        .eq('id', audit.id)
+        .eq('company_id', supervisor.company_id)
+        .eq('supervisor_id', supervisor.id)
+        .select('id')
+        .single();
       if (error) throw error;
       notify(t('تم حفظ ملاحظات التدقيق'), 'success');
       void refetch();
@@ -286,7 +294,7 @@ export default function ShelfAuditScreen() {
     } finally {
       setIsUpdatingCause(false);
     }
-  }, [audit?.id, report, selectedCause, auditNotes, refetch]);
+  }, [audit?.id, supervisor?.company_id, supervisor?.id, report, selectedCause, auditNotes, refetch]);
 
   const save = useCallback(() => {
     if (!audit) return;
@@ -382,19 +390,19 @@ export default function ShelfAuditScreen() {
               loading="lazy"
               style={{
                 width: '100%',
-                borderRadius: 12,
+                borderRadius: 16,
                 maxHeight: 320,
                 objectFit: 'cover',
                 display: 'block',
-                border: '1px solid #E2E8F0',
+                boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
               }}
             />
             <div
               style={{
                 position: 'absolute',
                 top: 12,
-                insetInlineEnd: 12,
-                background: 'rgba(16, 137, 129, 0.94)',
+                right: 12,
+                background: 'rgba(16, 137, 129, 0.92)',
                 color: '#fff',
                 padding: '5px 12px',
                 borderRadius: 20,
@@ -403,6 +411,8 @@ export default function ShelfAuditScreen() {
                 display: 'flex',
                 alignItems: 'center',
                 gap: 6,
+                boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
+                backdropFilter: 'blur(4px)',
                 zIndex: 2,
               }}
             >
@@ -683,9 +693,7 @@ export default function ShelfAuditScreen() {
       {(targetMetrics.share_of_shelf_percentage != null || competitorMetrics.competitor_share_pct != null) && (
         <div className="col" style={{ gap: 10, background: 'var(--card-subtle, #F8FAFC)', padding: 14, borderRadius: 14, border: '1px solid var(--line)' }}>
           <div className="row between" style={{ alignItems: 'center' }}>
-            <span style={{ fontWeight: 700, fontSize: 14, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-              <BarChart3 size={15} color="#1A56DB" /> {t('حصة الرف (Share of Shelf)')}
-            </span>
+            <span style={{ fontWeight: 700, fontSize: 14 }}>📊 {t('حصة الرف (Share of Shelf)')}</span>
             <span className="badge b-blue" style={{ fontSize: 12 }}>
               {settings.target_brand_name || t('علامتنا')}: {num(targetMetrics.share_of_shelf_percentage ?? 0)}%
             </span>
@@ -726,38 +734,30 @@ export default function ShelfAuditScreen() {
       {/* 4 Quick Shelf KPI Cards */}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
         <div className="card col" style={{ margin: 0, padding: 12, gap: 4, background: 'var(--card-subtle, #F8FAFC)', borderRadius: 12 }}>
-          <div className="muted" style={{ fontSize: 11, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-            <Package size={13} /> {t('واجهات العرض')}
-          </div>
+          <div className="muted" style={{ fontSize: 11 }}>📦 {t('واجهات العرض')}</div>
           <div style={{ fontWeight: 800, fontSize: 18, color: 'var(--color-primary)' }}>
             {num(targetMetrics.facings ?? 0)} <span style={{ fontSize: 12, fontWeight: 500 }}>{t('واجهة')}</span>
           </div>
         </div>
 
         <div className="card col" style={{ margin: 0, padding: 12, gap: 4, background: 'var(--card-subtle, #F8FAFC)', borderRadius: 12 }}>
-          <div className="muted" style={{ fontSize: 11, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-            <ScanSearch size={13} /> {t('حالة التوافر')}
-          </div>
+          <div className="muted" style={{ fontSize: 11 }}>🔍 {t('حالة التوافر')}</div>
           <div style={{ fontWeight: 700, fontSize: 13, color: targetMetrics.out_of_stock ? 'var(--color-danger)' : 'var(--color-success)' }}>
-            {targetMetrics.out_of_stock ? t('نفاد مخزون (OOS)') : t('متوفر بالكامل')}
+            {targetMetrics.out_of_stock ? `⚠️ ${t('نفاد مخزون (OOS)')}` : `✅ ${t('متوفر بالكامل')}`}
           </div>
         </div>
 
         <div className="card col" style={{ margin: 0, padding: 12, gap: 4, background: 'var(--card-subtle, #F8FAFC)', borderRadius: 12 }}>
-          <div className="muted" style={{ fontSize: 11, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-            <ClipboardList size={13} /> {t('المواد الدعائية')}
-          </div>
+          <div className="muted" style={{ fontSize: 11 }}>🏷️ {t('المواد الدعائية')}</div>
           <div style={{ fontWeight: 700, fontSize: 13, color: posmPresent ? 'var(--color-success)' : 'var(--muted)' }}>
-            {posmPresent ? t('متوفرة') : t('غير متوفرة')}
+            {posmPresent ? `✅ ${t('متوفرة')}` : `⚪ ${t('غير متوفرة')}`}
           </div>
         </div>
 
         <div className="card col" style={{ margin: 0, padding: 12, gap: 4, background: 'var(--card-subtle, #F8FAFC)', borderRadius: 12 }}>
-          <div className="muted" style={{ fontSize: 11, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-            <FileText size={13} /> {t('بطاقات الأسعار')}
-          </div>
+          <div className="muted" style={{ fontSize: 11 }}>💰 {t('بطاقات الأسعار')}</div>
           <div style={{ fontWeight: 700, fontSize: 13, color: priceTagVisible ? 'var(--color-success)' : 'var(--color-danger)' }}>
-            {priceTagVisible ? t('واضحة ومطابقة') : t('غير واضحة')}
+            {priceTagVisible ? `✅ ${t('واضحة ومطابقة')}` : `⚠️ ${t('غير واضحة')}`}
           </div>
         </div>
       </div>
@@ -794,9 +794,7 @@ export default function ShelfAuditScreen() {
       {(detailedReport.brand_analysis || detailedReport.competitor_analysis || detailedReport.display_quality) && (
         <div className="col" style={{ gap: 10, background: 'var(--card-subtle, #F8FAFC)', padding: 14, borderRadius: 14, border: '1px solid var(--line)' }}>
           <div className="row between" style={{ alignItems: 'center' }}>
-            <span style={{ fontWeight: 700, fontSize: 14, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-              <ClipboardList size={15} color="#0369A1" /> {t('التحليل الاستراتيجي للعرض')}
-            </span>
+            <span style={{ fontWeight: 700, fontSize: 14 }}>📋 {t('التحليل الاستراتيجي للعرض')}</span>
             {detailedReport.action_priority && (
               <span
                 className={`badge ${detailedReport.action_priority.includes('عالية') ? 'b-red' : detailedReport.action_priority.includes('متوسطة') ? 'b-amber' : 'b-blue'}`}
@@ -809,9 +807,7 @@ export default function ShelfAuditScreen() {
 
           {detailedReport.brand_analysis && (
             <div className="col" style={{ gap: 2, fontSize: 13 }}>
-              <span className="muted" style={{ fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                <Target size={13} /> {t('تحليل تواجد علامتنا')}:
-              </span>
+              <span className="muted" style={{ fontWeight: 600 }}>🎯 {t('تحليل تواجد علامتنا')}:</span>
               <span>{detailedReport.brand_analysis}</span>
             </div>
           )}

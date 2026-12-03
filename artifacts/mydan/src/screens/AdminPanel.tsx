@@ -90,7 +90,7 @@ export function AssetTypes() {
       </div>
     )}
     {q.isPending ? <SkeletonList n={3} /> : q.isError ? <ErrorState error={q.error} onRetry={retry} /> : !q.data?.length ? <EmptyState icon={<Package />} title={t('لا توجد أنواع أصول')} action={{ label: t('إضافة نوع'), onClick: openNew }} /> :
-      q.data.map((a) => <div key={a.id} className="card col" style={{ borderRight: `4px solid ${a.color}` }}>
+      q.data.map((a) => <div key={a.id} className="card col" style={{ borderInlineStart: `4px solid ${a.color}` }}>
         <div className="row between">
           <div className="row" style={{ gap: 12 }}>
             <span style={{ fontSize: 28 }}>{a.icon}</span>

@@ -1,8 +1,6 @@
 import { memo, useState } from 'react';
-import { X } from '@/components/Icons';
 import { useAuth } from '@/contexts/AuthContext';
-import { useDialogFocus } from '@/hooks/useDialogFocus';
-import { type CompanyRow, useCompanies, useInviteSupervisor, useSaveCompany } from '@/lib/admin-data';
+import { type CompanyRow, useCompanies, useInviteSupervisor, isValidEmail, useSaveCompany } from '@/lib/admin-data';
 import { SCREENS, type ScreenKey } from '@/lib/permissions';
 import { t } from '@/i18n';
 
@@ -33,7 +31,6 @@ function CompanyModal({ initial, onClose }: { initial: (CompanyRow & { id?: stri
     initial ?? { ...EMPTY },
   );
   const save = useSaveCompany();
-  const dialogRef = useDialogFocus(true, onClose);
 
   const set = (k: keyof typeof form, v: string | number | boolean | null) =>
     setForm((p) => ({ ...p, [k]: v }));
@@ -45,13 +42,13 @@ function CompanyModal({ initial, onClose }: { initial: (CompanyRow & { id?: stri
 
   return (
     <div className="adm-modal-bg" onClick={onClose}>
-      <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="company-modal-title"
-        className="adm-modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 520 }}>
+      <div className="adm-modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 520 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
-          <h2 id="company-modal-title" style={{ margin: 0, fontSize: 18, fontWeight: 700, color: '#0F172A' }}>
+          <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: '#0F172A' }}>
             {form.id ? t('تعديل شركة') : t('إضافة شركة')}
           </h2>
-          <button type="button" className="icon-btn" aria-label={t('إغلاق')} onClick={onClose}><X size={18} /></button>
+          <button type="button" onClick={onClose} aria-label={t('إغلاق')}
+            style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94A3B8', fontSize: 22, lineHeight: 1 }}>×</button>
         </div>
         <form onSubmit={submit} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
           <label style={{ display: 'flex', flexDirection: 'column', gap: 5, fontSize: 13, fontWeight: 600, color: '#374151' }}>
@@ -69,6 +66,7 @@ function CompanyModal({ initial, onClose }: { initial: (CompanyRow & { id?: stri
                 const lt = e.target.value;
                 setForm((p) => ({
                   ...p, license_type: lt,
+                  // Auto-fill expiry when switching to trial on a new company
                   expires_at: lt === 'trial' && !p.id ? trialExpiry() : p.expires_at,
                 }));
               }}>
@@ -98,13 +96,13 @@ function CompanyModal({ initial, onClose }: { initial: (CompanyRow & { id?: stri
               checked={form.is_active} onChange={(e) => set('is_active', e.target.checked)} />
             {t('نشط')}
           </label>
-          <div style={{ gridColumn: '1/-1', display: 'flex', justifyContent: 'flex-end', gap: 10, paddingTop: 6, borderTop: '1px solid #E2E8F0' }}>
+          <div style={{ gridColumn: '1/-1', display: 'flex', justifyContent: 'flex-end', gap: 10, paddingTop: 10, borderTop: '1px solid #E2E8F0' }}>
             <button type="button" className="btn ghost" onClick={onClose}
               style={{ minHeight: 38, padding: '0 18px', fontSize: 13.5 }}>
               {t('إلغاء')}
             </button>
             <button type="submit" className="btn primary" disabled={save.isPending}
-              style={{ minHeight: 38, padding: '0 22px', fontSize: 13.5 }}>
+              style={{ minHeight: 38, padding: '0 22px', fontSize: 13.5, background: 'linear-gradient(135deg, #1344A8 0%, #2563EB 100%)', color: '#fff', border: 'none' }}>
               {save.isPending ? t('جاري الحفظ...') : t('حفظ')}
             </button>
           </div>
@@ -120,7 +118,6 @@ function InviteCompanyAdminModal({ company, onClose }: { company: CompanyRow; on
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const invite = useInviteSupervisor();
-  const dialogRef = useDialogFocus(true, onClose);
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -134,19 +131,23 @@ function InviteCompanyAdminModal({ company, onClose }: { company: CompanyRow; on
         company_id: company.id,
         permissions: defaultPerms,
       },
-      { onSuccess: onClose }
+      {
+        onSuccess: () => {
+          onClose();
+        },
+      }
     );
   };
 
   return (
     <div className="adm-modal-bg" onClick={onClose}>
-      <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="invite-admin-modal-title"
-        className="adm-modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 480 }}>
+      <div className="adm-modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 480 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-          <h2 id="invite-admin-modal-title" style={{ margin: 0, fontSize: 17, fontWeight: 700, color: '#0F172A' }}>
+          <h2 style={{ margin: 0, fontSize: 17, fontWeight: 700, color: '#0F172A' }}>
             {t('دعوة مدير للشركة: {name}', { name: company.name })}
           </h2>
-          <button type="button" className="icon-btn" aria-label={t('إغلاق')} onClick={onClose}><X size={18} /></button>
+          <button type="button" onClick={onClose} aria-label={t('إغلاق')}
+            style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94A3B8', fontSize: 22, lineHeight: 1 }}>×</button>
         </div>
         <p style={{ margin: '0 0 16px', fontSize: 13, color: '#64748B' }}>
           {t('سيتم إنشاء حساب بصلاحية (مدير) مع منحه كافة الصلاحيات لإدارة الشركة.')}
@@ -154,18 +155,35 @@ function InviteCompanyAdminModal({ company, onClose }: { company: CompanyRow; on
         <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <label style={{ display: 'flex', flexDirection: 'column', gap: 5, fontSize: 13, fontWeight: 600, color: '#374151' }}>
             {t('الاسم الكامل')} *
-            <input className="adm-field" type="text" value={fullName}
-              onChange={(e) => setFullName(e.target.value)} placeholder="مثال: أحمد محمد" required />
+            <input
+              className="adm-field"
+              type="text"
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              placeholder="مثال: أحمد محمد"
+              required
+            />
           </label>
           <label style={{ display: 'flex', flexDirection: 'column', gap: 5, fontSize: 13, fontWeight: 600, color: '#374151' }}>
             {t('البريد الإلكتروني')} *
-            <input className="adm-field" type="email" value={email}
-              onChange={(e) => setEmail(e.target.value)} placeholder="admin@company.com" required />
+            <input
+              className="adm-field"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="admin@company.com"
+              required
+            />
           </label>
           <label style={{ display: 'flex', flexDirection: 'column', gap: 5, fontSize: 13, fontWeight: 600, color: '#374151' }}>
             {t('رقم الهاتف')}
-            <input className="adm-field" type="tel" value={phone}
-              onChange={(e) => setPhone(e.target.value)} placeholder="01xxxxxxxxx" />
+            <input
+              className="adm-field"
+              type="tel"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="01xxxxxxxxx"
+            />
           </label>
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, paddingTop: 8, borderTop: '1px solid #E2E8F0', marginTop: 4 }}>
             <button type="button" className="btn ghost" onClick={onClose} disabled={invite.isPending}
@@ -173,7 +191,7 @@ function InviteCompanyAdminModal({ company, onClose }: { company: CompanyRow; on
               {t('إلغاء')}
             </button>
             <button type="submit" className="btn primary" disabled={invite.isPending}
-              style={{ minHeight: 38, padding: '0 22px', fontSize: 13.5 }}>
+              style={{ minHeight: 38, padding: '0 22px', fontSize: 13.5, background: 'linear-gradient(135deg, #1344A8 0%, #2563EB 100%)', color: '#fff', border: 'none' }}>
               {invite.isPending ? t('جاري الإرسال...') : t('إرسال الدعوة')}
             </button>
           </div>
@@ -239,7 +257,7 @@ export default function AdminCompanies() {
     <section className="adm-section">
       <div className="adm-section-header">
         <h1>{t('الشركات')}</h1>
-        <button type="button" className="btn primary" onClick={() => setEditing(null)}>{t('+ شركة جديدة')}</button>
+        <button className="btn primary" onClick={() => setEditing(null)}>{t('+ شركة جديدة')}</button>
       </div>
 
       {isLoading && <div className="adm-empty">{t('جاري التحميل...')}</div>}

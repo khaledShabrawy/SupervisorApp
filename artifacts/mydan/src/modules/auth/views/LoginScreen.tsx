@@ -24,7 +24,7 @@ const FEATURES = [
   },
   {
     icon: '⚡',
-    bg: 'rgba(3,105,161,.28)',
+    bg: 'rgba(99,102,241,.28)',
     titleKey: 'حفظ العمليات دون اتصال',
     subKey: 'ارفع العمليات المحفوظة عند استعادة الاتصال',
   },
@@ -100,7 +100,7 @@ export default function LoginScreen() {
               {([
                 { symbol: '◷', lbl: t('خطة اليوم'), color: '#34D399' },
                 { symbol: '✓', lbl: t('تنفيذ المهام'), color: '#60A5FA' },
-                { symbol: '↗', lbl: t('مراجعة النتائج'), color: '#FBBF24' },
+                { symbol: '↗', lbl: t('مراجعة النتائج'), color: '#A78BFA' },
               ] as const).map((k) => (
                 <div key={k.lbl} className="lp-kpi">
                   <div className="lp-kpi-num" aria-hidden="true" style={{ color: k.color }}>{k.symbol}</div>
@@ -131,7 +131,7 @@ export default function LoginScreen() {
             {([
               { num: 'AI', lbl: t('تحليل الرفوف'),    color: '#60A5FA' },
               { num: 'GPS',  lbl: t('متابعة الموقع'),   color: '#34D399' },
-              { num: 'PWA',   lbl: t('تطبيق الويب'),     color: '#38BDF8' },
+              { num: 'PWA',   lbl: t('تطبيق الويب'),     color: '#A78BFA' },
             ] as const).map((s) => (
               <div key={s.lbl} className="lp-stat">
                 <div className="lp-stat-num" style={{ color: s.color }}>{s.num}</div>

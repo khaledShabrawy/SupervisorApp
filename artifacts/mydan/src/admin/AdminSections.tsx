@@ -11,7 +11,6 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useCustomerSearch, useSupervisors } from '@/lib/data';
 import { useAdminProducts, useSaveSettings, type CatalogProduct } from '@/lib/screen-data';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
-import { useDialogFocus } from '@/hooks/useDialogFocus';
 import {
   ASSET_STATUS, useAdminCustomers, useAdminSurveys, useAssets, useAuditLogs, useBranches, useBroadcast,
   useDeactivateRecord, useToggleActiveRecord, useSaveAdminCustomer, useSaveAsset, useDeleteAsset,
@@ -30,15 +29,12 @@ import { t } from '@/i18n';
 import { confirm } from '@/lib/confirm';
 
 function Modal({ title, onClose, onSubmit, children }: { title: string; onClose: () => void; onSubmit: (e: FormEvent) => void; children: React.ReactNode }) {
-  const dialogRef = useDialogFocus(true, onClose);
   return <div className="adm-modal-bg" onClick={onClose}>
-    <div ref={dialogRef} tabIndex={-1} className="adm-modal col" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
-      <form className="col" onSubmit={onSubmit}>
-        <div className="row between"><h2 style={{ margin: 0, fontSize: 18 }}>{title}</h2>
-          <button type="button" className="icon-btn" aria-label={t('إغلاق')} onClick={onClose}><X /></button></div>
-        {children}
-      </form>
-    </div>
+    <form className="adm-modal col" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()} onSubmit={onSubmit}>
+      <div className="row between"><h2 style={{ margin: 0, fontSize: 18 }}>{title}</h2>
+        <button type="button" className="icon-btn" aria-label={t('إغلاق')} onClick={onClose}><X /></button></div>
+      {children}
+    </form>
   </div>;
 }
 const numOrNull = (v: string) => (v.trim() === '' || !Number.isFinite(Number(v)) ? null : Number(v));
@@ -818,7 +814,6 @@ function ProductForm({ edit, onClose }: { edit: CatalogProduct | null; onClose: 
   </Modal>;
 }
 export function AdminProducts() {
-  const nav = useNavigate();
   const [availability, setAvailability] = useState<'all' | 'active' | 'inactive'>('all');
   const [search, setSearch] = useState('');
   const [prodCreatedFrom, setProdCreatedFrom] = useState('');
@@ -859,10 +854,7 @@ export function AdminProducts() {
           {t('كتالوج الأصناف والمنتجات، الماركات، التعبئة، والأسعار الاسترشادية.')}
         </p>
       </div>
-      <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
-        <button type="button" className="btn ghost" onClick={() => nav('/admin/price-list')}>{t('قوائم الأسعار')}</button>
-        <button type="button" className="btn" onClick={() => setEdit(null)}><Plus size={18} /> {t('منتج جديد')}</button>
-      </div>
+      <button className="btn" onClick={() => setEdit(null)}><Plus size={18} /> {t('منتج جديد')}</button>
     </div>
     <div className="row" style={{ gap: 10, alignItems: 'center', margin: '14px 0 8px', flexWrap: 'wrap' }}>
       <div className="row items-center" style={{ gap: 8, flex: '1 1 280px', maxWidth: 420, position: 'relative' }}>
@@ -1290,7 +1282,7 @@ export function AdminNotifications() {
                             {t('جديد')}
                           </span>
                         )}
-                        <span className="muted" style={{ fontSize: 11.5, marginInlineStart: 'auto' }}>
+                        <span className="muted" style={{ fontSize: 11.5, marginRight: 'auto' }}>
                           {fmtDate(alert.created_at)} {fmtTime(alert.created_at)}
                         </span>
                       </div>

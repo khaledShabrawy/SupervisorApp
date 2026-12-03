@@ -1,6 +1,6 @@
 import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CheckCircle2, ClipboardList, Compass, MapPin, MapPinned, Play, RefreshCw, Route, Zap } from '@/components/Icons';
+import { ClipboardList, Compass, MapPin, MapPinned, Play, RefreshCw, Route, Zap } from '@/components/Icons';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAppSettings } from '@/contexts/AppSettingsContext';
 import { useGeolocation } from '@/hooks/useGeolocation';
@@ -101,10 +101,9 @@ const Item = memo(function Item({
           {distM != null ? (
             <span
               className={`badge ${inGeofence ? 'b-green' : 'b-gray'}`}
-              style={{ fontSize: 11, padding: '2px 8px', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 4 }}
+              style={{ fontSize: 11, padding: '2px 8px', fontWeight: 600 }}
             >
-              {inGeofence ? <CheckCircle2 size={12} /> : <MapPin size={12} />}
-              {inGeofence ? t('داخل النطاق') : distText}
+              {inGeofence ? `✅ ${t('داخل النطاق')}` : `📍 ${distText}`}
             </span>
           ) : (
             <span className="muted" style={{ fontSize: 11 }}>

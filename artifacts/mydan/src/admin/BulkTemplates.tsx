@@ -264,6 +264,31 @@ async function batchInsert<T extends Record<string, unknown>>(
   }
 }
 
+async function loadSupervisorLookup(companyId: string): Promise<Map<string, string>> {
+  const { data } = await supabase
+    .from('supervisors')
+    .select('id, full_name, phone, supervisor_code')
+    .eq('company_id', companyId)
+    .limit(1000);
+  const map = new Map<string, string>();
+  if (data) {
+    for (const s of data as Array<{ id?: string; full_name?: string | null; phone?: string | null; supervisor_code?: string | null }>) {
+      if (!s.id) continue;
+      map.set(s.id.toLowerCase().trim(), s.id);
+      if (s.supervisor_code) map.set(s.supervisor_code.toLowerCase().trim(), s.id);
+      if (s.phone) map.set(normalizeDigits(s.phone).trim(), s.id);
+      if (s.full_name) map.set(s.full_name.toLowerCase().trim(), s.id);
+    }
+  }
+  return map;
+}
+
+function resolveSupervisorId(map: Map<string, string>, raw?: string | null): string | null {
+  const trimmed = raw?.trim();
+  if (!trimmed) return null;
+  return map.get(trimmed.toLowerCase()) || map.get(normalizeDigits(trimmed).trim()) || cleanUUID(trimmed) || null;
+}
+
 function useBulkImportCustomers() {
   const sc = useScope();
   const qc = useQueryClient();
@@ -316,12 +341,15 @@ function useBulkImportCustomers() {
         throw new Error(t('الحقول المطلوبة: name, address'));
       }
 
-      // Fetch existing customer codes for upsert
-      const { data: existingCusts } = await supabase
-        .from('customers')
-        .select('id,customer_code')
-        .eq('company_id', sc.companyId)
-        .limit(5000);
+      const [supCodeMap, existingCustsRes] = await Promise.all([
+        loadSupervisorLookup(sc.companyId),
+        supabase
+          .from('customers')
+          .select('id,customer_code')
+          .eq('company_id', sc.companyId)
+          .limit(5000),
+      ]);
+      const existingCusts = existingCustsRes.data;
 
       const existingCustMap = new Map<string, string>();
       if (existingCusts) {
@@ -352,7 +380,7 @@ function useBulkImportCustomers() {
         const hasValidCoords = lat !== null && lng !== null && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
 
         const rawSup = supIdIdx !== -1 ? row[supIdIdx]?.trim() : '';
-        const supervisorId = cleanUUID(rawSup) || null;
+        const supervisorId = resolveSupervisorId(supCodeMap, rawSup);
 
         const rawActive = activeIdx !== -1 ? row[activeIdx]?.trim().toLowerCase() : '';
         const isActive = !['false', '0', 'no', 'لا', 'معطل', 'غير نشط'].includes(rawActive);
@@ -382,7 +410,10 @@ function useBulkImportCustomers() {
       }
 
       for (const item of updateItems) {
-        const { error: updErr } = await (supabase.from('customers') as any).update(item.data).eq('id', item.id);
+        const { error: updErr } = await (supabase.from('customers') as any)
+          .update(item.data)
+          .eq('id', item.id)
+          .eq('company_id', sc.companyId);
         if (updErr) {
           result.failed++;
           result.errors.push(
@@ -498,7 +529,10 @@ function useBulkImportProducts() {
       }
 
       for (const item of updateItems) {
-        const { error: updErr } = await (supabase.from('products') as any).update(item.data).eq('id', item.id);
+        const { error: updErr } = await (supabase.from('products') as any)
+          .update(item.data)
+          .eq('id', item.id)
+          .eq('company_id', sc.companyId);
         if (updErr) {
           result.failed++;
           result.errors.push(
@@ -540,21 +574,7 @@ function useBulkImportTargets() {
         throw new Error(t('الملف يحتوي على حروف تالفة (علامات استفهام ???). يرجى حفظ الملف من Excel بصيغة: CSV UTF-8 (Comma delimited) لضمان حفظ اللغة العربية بشكل سليم.'));
       }
 
-      // Fetch supervisors to resolve phone, full name, or id to UUID
-      const { data: supLookup } = await supabase
-        .from('supervisors')
-        .select('id, full_name, phone')
-        .eq('company_id', sc.companyId)
-        .limit(1000);
-
-      const supCodeMap = new Map<string, string>();
-      if (supLookup) {
-        for (const s of supLookup as any[]) {
-          if (s.id) supCodeMap.set(s.id.toLowerCase().trim(), s.id);
-          if (s.phone) supCodeMap.set(normalizeDigits(s.phone).trim(), s.id);
-          if (s.full_name) supCodeMap.set(s.full_name.toLowerCase().trim(), s.id);
-        }
-      }
+      const supCodeMap = await loadSupervisorLookup(sc.companyId);
 
       const headers = rows[0];
       const supIdx = findColumnIndex(headers, ['supervisor_id', 'supervisor', 'مشرف', 'المشرف', 'معرف المشرف', 'اسم المشرف', 'هاتف المشرف', 'كود المشرف']);
@@ -584,7 +604,7 @@ function useBulkImportTargets() {
         }
 
         const rawSup = supIdx !== -1 ? row[supIdx]?.trim() : '';
-        const supervisorId = (rawSup ? supCodeMap.get(rawSup.toLowerCase()) || cleanUUID(rawSup) : null) || null;
+        const supervisorId = resolveSupervisorId(supCodeMap, rawSup);
         const visitsTarget = Number(visitsIdx !== -1 ? normalizeDigits(row[visitsIdx] || '') : 0) || 0;
         const auditTarget = Number(auditIdx !== -1 ? normalizeDigits(row[auditIdx] || '') : 0) || 0;
         const criteria = normalizeCriteria(criteriaIdx !== -1 ? row[criteriaIdx] : null);
@@ -632,21 +652,7 @@ function useBulkImportBeatPlans() {
         throw new Error(t('الملف يحتوي على حروف تالفة (علامات استفهام ???). يرجى حفظ الملف من Excel بصيغة: CSV UTF-8 (Comma delimited) لضمان حفظ اللغة العربية بشكل سليم.'));
       }
 
-      // Fetch supervisors to resolve phone, full name, or id to UUID
-      const { data: supLookup } = await supabase
-        .from('supervisors')
-        .select('id, full_name, phone')
-        .eq('company_id', sc.companyId)
-        .limit(1000);
-
-      const supCodeMap = new Map<string, string>();
-      if (supLookup) {
-        for (const s of supLookup as any[]) {
-          if (s.id) supCodeMap.set(s.id.toLowerCase().trim(), s.id);
-          if (s.phone) supCodeMap.set(normalizeDigits(s.phone).trim(), s.id);
-          if (s.full_name) supCodeMap.set(s.full_name.toLowerCase().trim(), s.id);
-        }
-      }
+      const supCodeMap = await loadSupervisorLookup(sc.companyId);
 
       const headers = rows[0];
       const supIdIdx = findColumnIndex(headers, ['supervisor_id', 'supervisor', 'مشرف', 'المشرف', 'معرف المشرف', 'اسم المشرف', 'هاتف المشرف', 'كود المشرف']);

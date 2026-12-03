@@ -34,7 +34,7 @@ interface VisitTask {
 }
 interface VisitDetail extends Visit {
   visit_outcome: VisitOutcome | null; on_beat: boolean | null; geo_distance: number | null;
-  customers: Pick<Customer, 'id' | 'name' | 'address' | 'customer_type' | 'latitude' | 'longitude' | 'phone'> | null;
+  customers: Pick<Customer, 'id' | 'name' | 'address' | 'customer_type' | 'latitude' | 'longitude' | 'phone' | 'owner_phone'> | null;
   visit_tasks: VisitTask[];
 }
 
@@ -56,7 +56,7 @@ function useVisitDetail(id: string) {
         supabase.from('visits').select(
           `id,supervisor_id,customer_id,visit_date,check_in_time,check_out_time,
            status,latitude,longitude,notes,company_id,visit_outcome,on_beat,geo_distance,
-           customers(id,name,address,customer_type,customer_code,latitude,longitude,phone),
+           customers(id,name,address,customer_type,customer_code,latitude,longitude,phone,owner_phone),
            visit_tasks(id,task_type,title_ar,is_completed,is_mandatory,order_num)`
         )
       ).eq('id', id).abortSignal(signal).single();
@@ -376,7 +376,7 @@ export default function VisitDetailScreen() {
                   task={task}
                   visitId={id}
                   customerName={detail.data.customers?.name}
-                  customerPhone={detail.data.customers?.phone}
+                  customerPhone={detail.data.customers?.phone || detail.data.customers?.owner_phone}
                   visitDate={detail.data.visit_date}
                   onComplete={handleComplete}
                   onAction={handleAction}

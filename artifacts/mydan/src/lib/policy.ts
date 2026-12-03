@@ -13,15 +13,6 @@ export function canAdmin(profile: Supervisor | null): boolean {
 export function canAdminPanel(profile: Supervisor | null): boolean {
   return !!profile?.is_active && ['admin', 'super_admin', 'branch_manager', 'manager', 'senior_supervisor'].includes(profile.role);
 }
-
-export type AdminMinRole = 'panel' | 'admin' | 'super_admin';
-
-export function canAccessAdminRole(profile: Supervisor | null, minRole: AdminMinRole = 'panel'): boolean {
-  if (!profile?.is_active) return false;
-  if (minRole === 'super_admin') return profile.role === 'super_admin';
-  if (minRole === 'admin') return canAdmin(profile);
-  return canAdminPanel(profile);
-}
 export function validateSettings(value: AppSettings, companyId: string): AppSettings {
   if (value.company_id !== companyId || !value.app_name?.trim()) {
     throw new Error('إعدادات الشركة غير صالحة أو لا تخص حسابك.');

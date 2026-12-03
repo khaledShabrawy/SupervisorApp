@@ -15,7 +15,6 @@ import { useInput, useRefetch } from '@/screens/shared';
 import type { Supervisor } from '@/types/database';
 import { useResetDeviceBinding } from '@/lib/device-binding';
 import { t } from '@/i18n';
-import { canAdmin } from '@/lib/policy';
 import { confirm } from '@/lib/confirm';
 import { useDialogFocus } from '@/hooks/useDialogFocus';
 import { useCompanySubscription, useRedeemLicenseCode } from '@/lib/subscription';
@@ -163,10 +162,10 @@ function PermissionsDrawer({ s, onClose }: { s: Supervisor; onClose: () => void 
 }
 
 const Row = memo(function Row({
-  s, self, branch, canManageOps, canManageCredentials, onPatch, onPerms, onEdit, onSetPw, onResend, resending,
+  s, self, branch, canManageCredentials, onPatch, onPerms, onEdit, onSetPw, onResend, resending,
   onResetDevice, resettingDevice, onDelete, deleting
 }: {
-  s: Supervisor; self: boolean; branch: string; canManageOps: boolean; canManageCredentials: boolean;
+  s: Supervisor; self: boolean; branch: string; canManageCredentials: boolean;
   onPatch: (s: Supervisor, p: { is_active?: boolean; role?: 'admin' | 'supervisor' }) => void;
   onPerms: (s: Supervisor) => void; onEdit: (s: Supervisor) => void;
   onSetPw: (s: Supervisor) => void; onResend: (s: Supervisor) => void; resending: boolean;
@@ -177,11 +176,9 @@ const Row = memo(function Row({
   const closeDelete = useCallback(() => setConfirmDelete(false), []);
   const deleteDialog = useDialogFocus(confirmDelete, closeDelete);
   const locked = self || s.role === 'super_admin';
-  const canModify = canManageOps && !locked;
   const toggle = useCallback(async () => {
-    if (!canModify) return;
     if (!s.is_active || await confirm(`تعطيل حساب ${s.full_name}؟`)) onPatch(s, { is_active: !s.is_active });
-  }, [canModify, s, onPatch]);
+  }, [s, onPatch]);
 
   return <tr data-testid={`row-supervisor-${s.id}`}>
     <td>
@@ -201,7 +198,7 @@ const Row = memo(function Row({
           <span className="badge b-blue" title={s.device_id} style={{ fontSize: 11 }}>
             📱 {t('مقترن')}
           </span>
-          {canModify && (
+          {!locked && (
             <button
               type="button"
               className="btn sm ghost danger"
@@ -244,7 +241,7 @@ const Row = memo(function Row({
           <RefreshCw size={14} />
         </button>
         </>}
-        {canModify && (
+        {!locked && (
           <button
             type="button"
             className="btn sm ghost"
@@ -256,7 +253,7 @@ const Row = memo(function Row({
             <Pencil size={14} />
           </button>
         )}
-        {canModify && (
+        {!locked && (
           <button
             type="button"
             className={`btn sm ${s.is_active ? 'danger-ghost' : 'success'}`}
@@ -268,7 +265,7 @@ const Row = memo(function Row({
             {s.is_active ? <UserX size={14} /> : <UserCheck size={14} />}
           </button>
         )}
-        {canModify && (
+        {!locked && (
           <button
             type="button"
             className="btn sm danger-ghost"
@@ -280,7 +277,7 @@ const Row = memo(function Row({
             <Trash2 size={14} />
           </button>
         )}
-        {canManageOps && !['admin', 'super_admin'].includes(s.role) && (
+        {!['admin', 'super_admin'].includes(s.role) && (
           <button
             type="button"
             className="btn sm ghost"
@@ -361,7 +358,6 @@ function RedeemLicenseModal({ onClose }: { onClose: () => void }) {
 export default function AdminUsers() {
   const { supervisor } = useAuth();
   const subscription = useCompanySubscription();
-  const canManageOps = canAdmin(supervisor);
   const canManageCredentials = ['admin', 'super_admin'].includes(supervisor?.role ?? '');
   const q = useSupervisors();
   const branches = useBranches();
@@ -449,16 +445,6 @@ export default function AdminUsers() {
   );
   const seatLimit = subscription.company?.max_supervisors ?? null;
   const seatLimitReached = seatLimit !== null && activeSeats >= seatLimit;
-
-  if (!canManageOps) {
-    return (
-      <EmptyState
-        icon={<ShieldCheck />}
-        title={t('غير مصرح لك بعرض هذه الشاشة')}
-        text={t('إدارة حسابات المستخدمين والصلاحيات مقتصرة على مدراء النظام والفروع.')}
-      />
-    );
-  }
 
   return <>
     <div className="row between" style={{ flexWrap: 'wrap', gap: 12 }}>
@@ -567,7 +553,6 @@ export default function AdminUsers() {
                   key={s.id}
                   s={s}
                   self={s.id === supervisor?.id}
-                  canManageOps={canManageOps}
                   canManageCredentials={canManageCredentials}
                   branch={(s.branch_id && branchName.get(s.branch_id)) || '—'}
                   onPatch={onPatch}

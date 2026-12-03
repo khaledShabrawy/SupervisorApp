@@ -248,9 +248,17 @@ async function uploadQueue(companyId?: string, supervisorId?: string): Promise<{
       for (const key of [getStorageKey(companyId, supervisorId), DEFAULT_STORAGE_KEY]) {
         const raw = localStorage.getItem(key);
         if (!raw) continue;
-        const snapshot = JSON.parse(raw) as OfflineAction[];
-        localStorage.setItem(key, JSON.stringify(snapshot.filter((row) =>
-          row.id !== item.id || row.companyId !== companyId || row.supervisorId !== supervisorId)));
+        try {
+          const snapshot = JSON.parse(raw);
+          if (!Array.isArray(snapshot)) {
+            localStorage.removeItem(key);
+            continue;
+          }
+          localStorage.setItem(key, JSON.stringify((snapshot as OfflineAction[]).filter((row) =>
+            row.id !== item.id || row.companyId !== companyId || row.supervisorId !== supervisorId)));
+        } catch {
+          localStorage.removeItem(key);
+        }
       }
       window.dispatchEvent(new CustomEvent(QUEUE_EVENT));
       syncedCount++;

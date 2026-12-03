@@ -10,47 +10,6 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useRefetch } from '@/screens/shared';
 import { t } from '@/i18n';
 
-function SfaKpi({
-  label, sub, value, num: count, den, loading, color,
-}: {
-  label: string;
-  sub: string;
-  value: number;
-  num: number;
-  den: number;
-  loading?: boolean;
-  color: string;
-}) {
-  const pct = Math.min(Math.max(value, 0), 100);
-  const statusColor = pct >= 80 ? '#10B981' : pct >= 50 ? '#F59E0B' : '#EF4444';
-  return (
-    <div className="adm-sfa-kpi">
-      <div className="adm-sfa-kpi-labels">
-        <span className="adm-sfa-kpi-label">{label}</span>
-        <span className="adm-sfa-kpi-sub">{sub}</span>
-      </div>
-      {loading ? (
-        <div className="adm-sfa-kpi-skeleton" />
-      ) : (
-        <>
-          <div className="adm-sfa-kpi-value" style={{ color: statusColor }}>{pct}%</div>
-          <div className="adm-sfa-kpi-bar-bg">
-            <div
-              className="adm-sfa-kpi-bar"
-              style={{ width: `${pct}%`, background: statusColor, transition: 'width 0.5s ease' }}
-            />
-          </div>
-          <div className="adm-sfa-kpi-fraction">
-            <span style={{ color }}>{num(count)}</span>
-            <span className="adm-sfa-kpi-sep">/</span>
-            <span>{num(den)}</span>
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
-
 function TargetGaugeChart({
   target,
   achieved,
@@ -273,46 +232,6 @@ export default function AdminDashboard() {
             {t('متابعة أداء الزيارات، الالتزام الجغرافي، وتحقيق التارجت الميداني.')}
           </p>
         </div>
-      </div>
-
-      {/* Salesbuzz-style SFA Performance Strip */}
-      <div className="adm-sfa-strip">
-        <SfaKpi
-          label={t('نسبة التغطية')}
-          sub="Coverage %"
-          value={d?.achievementRate ?? 0}
-          num={d?.visitsAchieved ?? 0}
-          den={d?.visitsTarget ?? 0}
-          loading={loading}
-          color="#38BDF8"
-        />
-        <SfaKpi
-          label={t('نسبة النجاح')}
-          sub="Strike Rate %"
-          value={d?.strikeRate ?? 0}
-          num={d?.positiveVisits ?? 0}
-          den={d?.visitsToday ?? 0}
-          loading={loading}
-          color="#34D399"
-        />
-        <SfaKpi
-          label={t('الإنتاجية')}
-          sub="Productivity %"
-          value={d?.productivityRate ?? 0}
-          num={d?.ordersCount ?? 0}
-          den={d?.visitsToday ?? 0}
-          loading={loading}
-          color="#FBBF24"
-        />
-        <SfaKpi
-          label={t('الالتزام الجغرافي')}
-          sub="Geo Compliance %"
-          value={d?.geofenceRate ?? 0}
-          num={d?.onBeatVisits ?? 0}
-          den={d?.totalGeoVisits ?? 0}
-          loading={loading}
-          color="#0284C7"
-        />
       </div>
 
       {/* Cascading Filter Toolbar */}

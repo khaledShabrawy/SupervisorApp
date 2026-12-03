@@ -8,7 +8,6 @@ import {
   Plus,
   Route,
   ScanSearch,
-  Store,
   Target as TargetIcon,
 } from '@/components/Icons';
 import { useAuth } from '@/contexts/AuthContext';
@@ -22,7 +21,7 @@ import EmptyState from '@/components/EmptyState';
 import { ErrorState } from '@/components/States';
 import { PageTitle } from '@/components/Layout';
 import { fmtDate, num, todayStr } from '@/lib/format';
-import { useRefetch } from '@/screens/shared';
+import { Act, useRefetch } from '@/screens/shared';
 import { t } from '@/i18n';
 import { AttendanceWidget } from '../components/AttendanceWidget';
 import { RecentVisitItem } from '../components/RecentVisitItem';
@@ -39,7 +38,6 @@ export default function DashboardScreen() {
   const newVisitAllowed = useScreenAllowed('new_visit');
   const shelfAuditAllowed = useScreenAllowed('shelf_audit');
   const beatPlanAllowed = useScreenAllowed('beat_plan');
-  const reportsAllowed = useScreenAllowed('my_reports');
   const retry = useRefetch(q.refetch);
 
   useRealtime(
@@ -73,16 +71,16 @@ export default function DashboardScreen() {
         <>
           <AttendanceWidget />
           <div className="s-kpis">
-            <KPICard icon={<MapPin size={16} />} title={t('زيارات اليوم')} value={d && num(d.visits)} loading={L} color="#1A56DB" />
+            <KPICard icon={<MapPin size={18} />} title={t('زيارات اليوم')} value={d && num(d.visits)} loading={L} />
             <KPICard
-              icon={<Camera size={16} />}
+              icon={<Camera size={18} />}
               title={t('مراجعات الرف')}
               value={d && num(d.audits)}
               loading={L}
-              color="#0369A1"
+              color="#6D3FC0"
             />
             <KPICard
-              icon={<TargetIcon size={16} />}
+              icon={<TargetIcon size={18} />}
               title={t('نسبة الهدف%')}
               value={d && `${num(Math.round(d.visitsProgress))}%`}
               loading={L}
@@ -90,141 +88,25 @@ export default function DashboardScreen() {
             />
           </div>
 
-          {/* ── Module 1: Field Operations (Salesbuzz HH Core) ── */}
-          <section className="mod-section" aria-label={t('وحدة الميدان والزيارات')}>
-            <div className="mod-head">
-              <span>{t('وحدة الميدان والزيارات')}</span>
-            </div>
-            <div className="mod-grid">
-              {newVisitAllowed && (
-                <button
-                  type="button"
-                  className="mod-tile mod-tile-primary"
-                  style={{ ['--mc' as string]: '#1A56DB' }}
-                  onClick={() => go('/visits/new')}
-                  data-testid="button-new-visit"
-                >
-                  <span className="mod-tile__ic"><Plus size={20} /></span>
-                  <span className="mod-tile__body">
-                    <span className="mod-tile__title">{t('زيارة جديدة')}</span>
-                    <span className="mod-tile__sub">{t('تسجيل حضور GPS وبدء المهام')}</span>
-                  </span>
-                </button>
-              )}
-              {beatPlanAllowed && (
-                <button
-                  type="button"
-                  className="mod-tile"
-                  style={{ ['--mc' as string]: '#0369A1' }}
-                  onClick={() => go('/beat-plan')}
-                >
-                  <span className="mod-tile__ic"><Route size={20} /></span>
-                  <span className="mod-tile__body">
-                    <span className="mod-tile__title">{t('خطة الزيارات')}</span>
-                    <span className="mod-tile__sub">{t('مسار اليوم وترتيب العملاء')}</span>
-                  </span>
-                </button>
-              )}
-              <button
-                type="button"
-                className="mod-tile"
-                style={{ ['--mc' as string]: '#0F766E' }}
-                onClick={() => go('/visits')}
-              >
-                <span className="mod-tile__ic"><ClipboardList size={20} /></span>
-                <span className="mod-tile__body">
-                  <span className="mod-tile__title">{t('سجل الزيارات')}</span>
-                  <span className="mod-tile__sub">{t('متابعة وتفاصيل الزيارات')}</span>
-                </span>
-              </button>
-              <button
-                type="button"
-                className="mod-tile"
-                style={{ ['--mc' as string]: '#1E40AF' }}
-                onClick={() => go('/customers')}
-              >
-                <span className="mod-tile__ic"><Store size={20} /></span>
-                <span className="mod-tile__body">
-                  <span className="mod-tile__title">{t('العملاء والمنافذ')}</span>
-                  <span className="mod-tile__sub">{t('بطاقات العملاء والمواقع')}</span>
-                </span>
-              </button>
-            </div>
-          </section>
-
-          {/* ── Module 2: Commercial Intelligence & Shelf Execution ── */}
-          {(shelfAuditAllowed || fieldSurveyAllowed) && (
-            <section className="mod-section" aria-label={t('وحدة الذكاء التجاري والرف')}>
-              <div className="mod-head">
-                <span>{t('وحدة الذكاء التجاري والرف')}</span>
-              </div>
-              <div className="mod-grid">
-                {shelfAuditAllowed && (
-                  <button
-                    type="button"
-                    className="mod-tile"
-                    style={{ ['--mc' as string]: '#0369A1' }}
-                    onClick={() => go('/shelf-audit')}
-                  >
-                    <span className="mod-tile__ic"><Camera size={20} /></span>
-                    <span className="mod-tile__body">
-                      <span className="mod-tile__title">{t('مراجعة الرف')}</span>
-                      <span className="mod-tile__sub">{t('تحليل الصور ونسبة الظهور')}</span>
-                    </span>
-                  </button>
-                )}
-                {fieldSurveyAllowed && (
-                  <button
-                    type="button"
-                    className="mod-tile"
-                    style={{ ['--mc' as string]: '#108981' }}
-                    onClick={() => go('/field-survey')}
-                  >
-                    <span className="mod-tile__ic"><ScanSearch size={20} /></span>
-                    <span className="mod-tile__body">
-                      <span className="mod-tile__title">{t('مسح ميداني')}</span>
-                      <span className="mod-tile__sub">{t('الاستبيانات واستكشاف السوق')}</span>
-                    </span>
-                  </button>
-                )}
-              </div>
-            </section>
-          )}
-
-          {/* ── Module 3: Performance & Capability ── */}
-          <section className="mod-section" aria-label={t('وحدة الأداء والتطوير')}>
-            <div className="mod-head">
-              <span>{t('وحدة الأداء والتطوير')}</span>
-            </div>
-            <div className="mod-grid">
-              {reportsAllowed && (
-                <button
-                  type="button"
-                  className="mod-tile"
-                  style={{ ['--mc' as string]: '#0F172A' }}
-                  onClick={() => go('/targets')}
-                >
-                  <span className="mod-tile__ic"><TargetIcon size={20} /></span>
-                  <span className="mod-tile__body">
-                    <span className="mod-tile__title">{t('الأهداف والتقارير')}</span>
-                    <span className="mod-tile__sub">{t('إنجاز المستهدف الشهري')}</span>
-                  </span>
-                </button>
-              )}
-              <button
-                type="button"
-                className="mod-tile"
-                style={{ ['--mc' as string]: '#1A56DB' }}
-                onClick={() => go('/training')}
-              >
-                <span className="mod-tile__ic"><GraduationCap size={20} /></span>
-                <span className="mod-tile__body">
-                  <span className="mod-tile__title">{t('أكاديمية التدريب')}</span>
-                  <span className="mod-tile__sub">{t('المسارات التدريبية والمحاكاة')}</span>
-                </span>
-              </button>
-            </div>
-          </section>
+          <div className="s-acts">
+            {newVisitAllowed && <Act id="/visits/new" onAct={go} className="s-act s-green" testId="button-new-visit">
+              <Plus /> {t('زيارة جديدة')}
+            </Act>}
+            {shelfAuditAllowed && <Act id="/shelf-audit" onAct={go} className="s-act s-blue">
+              <Camera /> {t('مراجعة الرف')}
+            </Act>}
+            <Act id="/training" onAct={go} className="s-act" style={{ background: 'var(--color-primary)', color: '#fff' }}>
+              <GraduationCap /> {t('أكاديمية التدريب')}
+            </Act>
+            {beatPlanAllowed && <Act id="/beat-plan" onAct={go} className="s-act s-purple">
+              <Route /> {t('خطة الزيارات')}
+            </Act>}
+            {fieldSurveyAllowed && (
+              <Act id="/field-survey" onAct={go} className="s-act" style={{ background: 'var(--color-success)', color: '#fff' }}>
+                <ScanSearch /> {t('مسح ميداني')}
+              </Act>
+            )}
+          </div>
 
           <PageTitle>{t('آخر الزيارات')}</PageTitle>
           {L ? (

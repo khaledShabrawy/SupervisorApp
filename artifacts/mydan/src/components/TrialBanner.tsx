@@ -1,4 +1,3 @@
-import { AlertTriangle, Clock } from '@/components/Icons';
 import { useCompanySubscription } from '@/lib/subscription';
 import { t } from '@/i18n';
 
@@ -22,9 +21,10 @@ export function TrialBanner() {
           alignItems: 'center',
           background: '#FFFBEB',
           borderColor: '#F59E0B',
+          boxShadow: '0 1px 3px rgba(245, 158, 11, 0.2)',
         }}
       >
-        <AlertTriangle size={18} color="#B45309" style={{ flexShrink: 0 }} />
+        <span style={{ fontSize: 20 }}>⚠️</span>
         <div style={{ flex: 1, fontSize: 13, lineHeight: 1.5 }}>
           <strong>{t('تنبيه تجديد الاشتراك:')} </strong>
           <span>
@@ -53,7 +53,7 @@ export function TrialBanner() {
           alignItems: 'center',
         }}
       >
-        <Clock size={17} color="#B45309" style={{ flexShrink: 0 }} />
+        <span style={{ fontSize: 18 }}>🕐</span>
         <span style={{ fontSize: 13 }}>
           {t('التجربة المجانية تنتهي خلال {days} يوماً — تواصل معنا لتفعيل اشتراكك', { days: daysRemaining })}
         </span>
