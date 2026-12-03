@@ -115,9 +115,10 @@ export default function NewVisitScreen() {
   const fallbackCustId = (!existingId ? paramCustomerId : (existing.data?.customer_id || paramCustomerId));
   const pre = useCustomerById(fallbackCustId);
   const [picked, setPicked] = useState<Customer | null>(null);
+  const [cleared, setCleared] = useState(false);
   const [oorPending, setOorPending] = useState<OorPending | null>(null);
   const [oorReason, setOorReason] = useState<string>(OOR_REASONS[0]);
-  const customer = picked ?? existing.data?.customers ?? pre.data ?? null;
+  const customer = picked ?? (cleared ? null : existing.data?.customers ?? pre.data ?? null);
   const [editedNotes, setNotes] = useState<string | null>(null);
   const notes = editedNotes ?? existing.data?.notes ?? '';
   const here = useMemo<Gps | null>(() => gps.latitude != null && gps.longitude != null
@@ -163,8 +164,8 @@ export default function NewVisitScreen() {
       id: c.id,
       input: {
         name: c.name,
-        type: (c as any).type || (c as any).customer_type || 'retail',
-        address: c.address || '',
+        type: (c as any).type || (c as any).customer_type || 'أخرى',
+        address: (c.address || '').trim() || c.name || 'غير محدد',
         customer_code: c.customer_code,
         latitude: here.latitude,
         longitude: here.longitude,
@@ -185,8 +186,9 @@ export default function NewVisitScreen() {
   const onNotes = useInput(setNotes);
   const retryExisting = useRefetch(existing.refetch); const retryPre = useRefetch(pre.refetch);
   const back = useCallback(() => nav('/visits'), [nav]);
-  const clear = useCallback(() => setPicked(null), []);
-  const focused = !!existingId || !!paramCustomerId || !!customer || !!picked;
+  const clear = useCallback(() => { setPicked(null); setCleared(true); }, []);
+  const pickCustomer = useCallback((c: Customer | null) => { setPicked(c); if (c) setCleared(false); }, []);
+  const focused = (!cleared && (!!existingId || !!paramCustomerId)) || !!customer || !!picked;
 
   if (queuedVisitId) return <div className="page" aria-label={s.app_name} data-role={supervisor?.role}>
     <PageTitle>{t('زيارة جديدة')}</PageTitle>
@@ -235,7 +237,7 @@ export default function NewVisitScreen() {
               <div className="alert warn row" style={{ alignItems: 'center', gap: 6, margin: 0 }}>
                 <span>{t('تعذر العثور على بيانات العميل تلقائياً. يمكنك اختيار العميل من القائمة أدناه.')}</span>
               </div>
-              <CustomerPicker value={picked} onChange={setPicked} />
+              <CustomerPicker value={picked} onChange={pickCustomer} />
             </div>}
         {fallbackCustId && pre.isError && <ErrorState error={pre.error} onRetry={retryPre} />}
         {customer && <NavigateButton c={customer} />}
@@ -315,7 +317,7 @@ export default function NewVisitScreen() {
     </> : <>
       {here && <NearestCustomers gps={here} busy={m.isPending} onLog={logNearest} />}
       <div className="card col"><span className="title">{t('أو ابحث عن عميل بالاسم')}</span>
-        <CustomerPicker value={picked} onChange={setPicked} /></div>
+        <CustomerPicker value={picked} onChange={pickCustomer} /></div>
     </>}
 
     {oorPending && (

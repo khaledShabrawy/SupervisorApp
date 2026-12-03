@@ -59,7 +59,7 @@ function Detail({ c, onEdit, onClose }: { c: CustomerCardRow; onEdit: (c: Custom
   const nav = useNavigate(); const h = useCustomerHistory(c.id); const retry = useRefetch(h.refetch);
   const visit = useCallback(() => nav(`/visits/new?customer=${c.id}`), [nav, c.id]); const edit = useCallback(() => onEdit(c), [onEdit, c]);
   return <Sheet title={c.name} onClose={onClose}><div className="col">
-    {c.customer_code && <div className="badge b-blue" style={{ alignSelf: 'flex-start', fontFamily: 'monospace', fontSize: 13, marginBottom: 4 }}>كود العميل: {c.customer_code}</div>}
+    {c.customer_code && <div className="badge b-blue" style={{ alignSelf: 'flex-start', fontFamily: 'monospace', fontSize: 13, marginBottom: 4 }}>{t('كود العميل')}: {c.customer_code}</div>}
     <div className="muted">{t(customerTypeLabel(c.customer_type))} · {c.address}</div>
     <div className="row">
       <button className="btn sm grow" onClick={visit}>{t('زيارة جديدة')}</button>

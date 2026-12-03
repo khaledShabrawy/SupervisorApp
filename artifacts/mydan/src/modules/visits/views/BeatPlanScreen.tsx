@@ -244,6 +244,20 @@ export default function BeatPlanScreen() {
     });
   }, [activePlan, statusFilter, day, today, q.data?.visited]);
 
+  // Compute inter-stop distances aligned with displayedPlan
+  const displayedPrevDistances = useMemo(() => {
+    if (displayedPlan === activePlan) return prevDistances;
+    return displayedPlan.map((b, idx) => {
+      if (idx === 0) return null;
+      const prev = displayedPlan[idx - 1]?.customers;
+      const curr = b.customers;
+      if (prev?.latitude != null && prev?.longitude != null && curr?.latitude != null && curr?.longitude != null) {
+        return distanceKm(prev.latitude, prev.longitude, curr.latitude, curr.longitude);
+      }
+      return null;
+    });
+  }, [displayedPlan, activePlan, prevDistances]);
+
   const titleAction = (
     <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
       <button
@@ -391,20 +405,22 @@ export default function BeatPlanScreen() {
                             visited={day === today ? q.data.visited : new Map()}
                           />
                         </Suspense>
-                      : displayedPlan.map((b, i) => (
-                          <Item
-                            key={b.id}
-                            b={b}
-                            i={i}
-                            status={day === today ? q.data.visited.get(b.customer_id) : undefined}
-                            onOpen={open}
-                            gpsLat={gps.latitude}
-                            gpsLng={gps.longitude}
-                            radiusM={settings.geofence_radius_m}
-                            isOptimized={optimized}
-                            prevStopDist={prevDistances[i]}
-                          />
-                        ))
+                      : displayedPlan.length === 0
+                        ? <div className="card muted" style={{ textAlign: 'center', padding: 24 }}>{t('لا توجد زيارات مطابقة للتصفية المحددة.')}</div>
+                        : displayedPlan.map((b, i) => (
+                            <Item
+                              key={b.id}
+                              b={b}
+                              i={i}
+                              status={day === today ? q.data.visited.get(b.customer_id) : undefined}
+                              onOpen={open}
+                              gpsLat={gps.latitude}
+                              gpsLng={gps.longitude}
+                              radiusM={settings.geofence_radius_m}
+                              isOptimized={optimized}
+                              prevStopDist={displayedPrevDistances[i]}
+                            />
+                          ))
                     }
                   </>
     }

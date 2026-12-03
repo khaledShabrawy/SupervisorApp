@@ -608,8 +608,9 @@ export function AdminTargets() {
             </thead>
             <tbody>
               {filteredTargets.map((row) => {
-                const targetVal = (row.visits_target || row.audit_target || 0);
-                const actualVal = row.criteria === 'shelf_audit' ? (row.actual_audits || 0) : (row.actual_visits || 0);
+                const isAuditTarget = row.criteria === 'shelf_audit';
+                const targetVal = isAuditTarget ? (row.audit_target || row.visits_target || 0) : (row.visits_target || row.audit_target || 0);
+                const actualVal = isAuditTarget ? (row.actual_audits || 0) : (row.actual_visits || 0);
                 const pct = targetVal > 0 ? Math.min(100, Math.round((actualVal / targetVal) * 100)) : 0;
                 const isGeneral = row.scope_type === 'general';
 
@@ -641,11 +642,24 @@ export function AdminTargets() {
                       </span>
                     </td>
                     <td style={{ fontWeight: 600 }}>
-                      {t('{n} زيارة', { n: row.visits_target || 0 })}
-                      {(row.audit_target ?? 0) > 0 && (
-                        <div className="muted" style={{ fontSize: 12 }}>
-                          {row.audit_target} {t('مراجعة')}
-                        </div>
+                      {isAuditTarget ? (
+                        <>
+                          {row.audit_target || 0} {t('مراجعة')}
+                          {(row.visits_target ?? 0) > 0 && (
+                            <div className="muted" style={{ fontSize: 12 }}>
+                              {t('{n} زيارة', { n: row.visits_target || 0 })}
+                            </div>
+                          )}
+                        </>
+                      ) : (
+                        <>
+                          {t('{n} زيارة', { n: row.visits_target || 0 })}
+                          {(row.audit_target ?? 0) > 0 && (
+                            <div className="muted" style={{ fontSize: 12 }}>
+                              {row.audit_target} {t('مراجعة')}
+                            </div>
+                          )}
+                        </>
                       )}
                     </td>
                     <td>
@@ -1282,7 +1296,7 @@ export function AdminNotifications() {
                             {t('جديد')}
                           </span>
                         )}
-                        <span className="muted" style={{ fontSize: 11.5, marginRight: 'auto' }}>
+                        <span className="muted" style={{ fontSize: 11.5, marginInlineStart: 'auto' }}>
                           {fmtDate(alert.created_at)} {fmtTime(alert.created_at)}
                         </span>
                       </div>
@@ -1913,7 +1927,7 @@ export function AdminFieldSurveys() {
             <input className="input" style={{ width: '100%', fontSize: 13, padding: '5px 8px' }} placeholder={t('بحث...')} value={fsBranch} onChange={(e) => setFsBranch(e.target.value)} />
           </div>
           <div>
-            <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#64748B', marginBottom: 3 }}>Region</label>
+            <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#64748B', marginBottom: 3 }}>{t('المنطقة')}</label>
             <input className="input" style={{ width: '100%', fontSize: 13, padding: '5px 8px' }} placeholder={t('بحث...')} value={fsRegion} onChange={(e) => setFsRegion(e.target.value)} />
           </div>
           <div>

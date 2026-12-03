@@ -372,7 +372,7 @@ export default function AdminTraining() {
 
               {/* Supervisors Table */}
               <div className="card" style={{ overflowX: 'auto', padding: 0, borderRadius: 12 }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'right', fontSize: 14 }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'start', fontSize: 14 }}>
                   <thead>
                     <tr style={{ background: '#F8FAFC', borderBottom: '2px solid #E2E8F0', color: '#475569' }}>
                       <th style={{ padding: '12px 16px' }}>{t('اسم المشرف')}</th>

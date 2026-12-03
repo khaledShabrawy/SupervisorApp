@@ -11,21 +11,35 @@ export interface BranchOption {
 
 const DEFAULT_BRANCH_OPTIONS: BranchOption[] = [
   { id: 'all', name: 'جميع الفروع (المركز الرئيسي)' },
+  { id: 'cairo', name: 'فرع القاهرة الكبرى' },
+  { id: 'alex', name: 'فرع الإسكندرية والبحيرة' },
+  { id: 'delta', name: 'فرع الدلتا والقناة' },
+  { id: 'upper', name: 'فرع الصعيد' },
 ];
+
+function parseBranchList(raw: string | null): BranchOption[] | null {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw);
+    if (
+      Array.isArray(parsed) &&
+      parsed.length > 0 &&
+      parsed.every((b) => b && typeof b.id === 'string' && typeof b.name === 'string')
+    ) {
+      return parsed;
+    }
+  } catch {
+    // ignore malformed storage
+  }
+  return null;
+}
 
 function loadCachedBranches(): BranchOption[] {
   try {
-    const raw = localStorage.getItem('mydan_known_branches');
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed;
-      }
-    }
+    return parseBranchList(localStorage.getItem('mydan_known_branches')) ?? DEFAULT_BRANCH_OPTIONS;
   } catch {
-    // ignore
+    return DEFAULT_BRANCH_OPTIONS;
   }
-  return DEFAULT_BRANCH_OPTIONS;
 }
 
 export function useLoginController() {
@@ -91,6 +105,10 @@ export function useLoginController() {
     const trimmed = val.trim().toLowerCase();
     if (trimmed) {
       try {
+        const userBranches = parseBranchList(localStorage.getItem(`mydan_user_branches_${trimmed}`));
+        if (userBranches) {
+          setBranches(userBranches);
+        }
         const rememberedBranch = localStorage.getItem(`mydan_user_branch_${trimmed}`);
         if (rememberedBranch) {
           setSelectedBranch(rememberedBranch);
@@ -150,7 +168,11 @@ export function useLoginController() {
                 ...bList.map((b) => ({ id: b.id, name: b.name })),
               ];
               setBranches(mapped);
-              localStorage.setItem('mydan_known_branches', JSON.stringify(mapped));
+              const serialized = JSON.stringify(mapped);
+              localStorage.setItem('mydan_known_branches', serialized);
+              if (trimmedEmail) {
+                localStorage.setItem(`mydan_user_branches_${trimmedEmail}`, serialized);
+              }
             }
           }
         } else {

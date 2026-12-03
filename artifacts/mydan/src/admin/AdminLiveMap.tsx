@@ -14,6 +14,7 @@ import {
 import { ErrorState, SkeletonList } from '@/components/States';
 import EmptyState from '@/components/EmptyState';
 import { fmtDate, fmtTime, num, todayStr } from '@/lib/format';
+import { storedActiveBranchId } from '@/lib/admin-data';
 import { t } from '@/i18n';
 
 // Inject CSS for Leaflet & Custom Animated Markers
@@ -177,7 +178,7 @@ export default function AdminLiveMap() {
   const settings = useAppSettings();
 
   const [date, setDate] = useState<string>(todayStr());
-  const [branchFilter, setBranchFilter] = useState<string>(() => { try { return localStorage.getItem('mydan_active_branch_id') || 'all'; } catch { return 'all'; } });
+  const [branchFilter, setBranchFilter] = useState<string>(storedActiveBranchId);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'in_progress' | 'completed' | 'idle'>('all');
   const [selectedSupId, setSelectedSupId] = useState<string | null>(null);

@@ -43,7 +43,7 @@ const Item = memo(function Item({
       className={`card col ${n.is_read ? '' : 's-unread'} ${fresh ? 's-slide' : ''}`}
       style={{
         textAlign: 'start',
-        borderRight: `4px solid ${borderColor}`,
+        borderInlineStart: `4px solid ${borderColor}`,
         minHeight: 44,
         padding: '12px 14px',
         gap: 6,

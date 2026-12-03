@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { BarChart3, Bell, ClipboardList, Package, ShieldAlert, ShieldCheck, Target, Users } from '@/components/Icons';
 import KPICard from '@/components/KPICard';
 import { ErrorState } from '@/components/States';
-import { useAdminKpis, useBranches, useRegions, useAdminAlerts, type AdminAlertRow } from '@/lib/admin-data';
+import { useAdminKpis, useBranches, useRegions, useAdminAlerts, storedActiveBranchId, type AdminAlertRow } from '@/lib/admin-data';
 import { useSupervisors } from '@/lib/data';
 import { fmtTime, num, todayStr } from '@/lib/format';
 import { useAuth } from '@/contexts/AuthContext';
@@ -160,7 +160,7 @@ export default function AdminDashboard() {
   const [dateTo, setDateTo] = useState(() => todayStr());
   const [preset, setPreset] = useState<'today' | 'week' | 'month' | 'all' | 'custom'>('month');
   const [regionId, setRegionId] = useState('all');
-  const [branchId, setBranchId] = useState(() => { try { return localStorage.getItem('mydan_active_branch_id') || 'all'; } catch { return 'all'; } });
+  const [branchId, setBranchId] = useState(storedActiveBranchId);
   const [supervisorId, setSupervisorId] = useState('all');
 
   // Effective filters after applying role-based locks

@@ -1979,4 +1979,6 @@ export const EN: Record<string, string> = {
   'عنوان الدرس (عربي)': 'Lesson Title (Arabic)',
   'نبذة عن الدرس (عربي)': 'Lesson Summary (Arabic)',
   'المسار التدريبي': 'Training Course',
+  'صلاحية جدول الإشعارات غير مفعلة في قاعدة البيانات. يرجى تنفيذ ملف الترحيل 26 في Supabase SQL Editor.': 'Notifications table permission is not enabled in the database. Please run migration 26 in Supabase SQL Editor.',
+  'لا توجد زيارات مطابقة للتصفية المحددة.': 'No visits match the selected filter.',
 };

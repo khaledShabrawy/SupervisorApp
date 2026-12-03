@@ -77,7 +77,7 @@ export default function DashboardScreen() {
               title={t('مراجعات الرف')}
               value={d && num(d.audits)}
               loading={L}
-              color="#6D3FC0"
+              color="#0369A1"
             />
             <KPICard
               icon={<TargetIcon size={18} />}

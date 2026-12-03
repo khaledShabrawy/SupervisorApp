@@ -32,6 +32,17 @@ const fail = (message: string, error: { message?: string } | null): never => {
   throw new Error(error?.message ? `${message} (${error.message})` : message);
 };
 const requireAdmin = (sc: Scope) => { if (!sc.isAdmin) throw new Error('هذه العملية للمدراء فقط.'); };
+const canViewAdminData = (sc: Scope) => sc.isAdmin || sc.supervisor.role === 'senior_supervisor';
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** Returns stored active branch only when it is a real UUID (ignores regional keys like 'cairo' saved on login). */
+export function storedActiveBranchId(): string {
+  try {
+    const val = localStorage.getItem('mydan_active_branch_id');
+    return val && UUID_PATTERN.test(val) ? val : 'all';
+  } catch {
+    return 'all';
+  }
+}
 const invalidate = (qc: ReturnType<typeof useQueryClient>, sc: Scope, ...names: string[]) =>
   Promise.all(names.map((n) => qc.invalidateQueries({ queryKey: [...sc.base, n] })));
 
@@ -54,7 +65,7 @@ export function useAdminKpis(filters?: AdminKpiFilters) {
 
   return useQuery({
     queryKey: [...sc.base, 'admin-kpis', dateFrom, dateTo, regionId, branchId, supervisorId],
-    enabled: sc.isAdmin,
+    enabled: canViewAdminData(sc),
     retry: 1,
     queryFn: async ({ signal }) => {
       // 1. Resolve supervisor IDs matching branch/region filters
@@ -567,7 +578,12 @@ export function useBroadcast() {
       const rows = supervisorIds.map((id) => ({ supervisor_id: id, company_id: sc.companyId, type: 'admin_message',
         title_ar: title.trim(), body_ar: body.trim(), is_read: false }));
       const { error } = await supabase.from('notifications').insert(rows);
-      if (error) fail('تعذر إرسال الإشعار.', error);
+      if (error) {
+        if (error.code === '42501' || /permission denied/i.test(error.message ?? '')) {
+          throw new Error(t('صلاحية جدول الإشعارات غير مفعلة في قاعدة البيانات. يرجى تنفيذ ملف الترحيل 26 في Supabase SQL Editor.'));
+        }
+        fail('تعذر إرسال الإشعار.', error);
+      }
       // also trigger Web Push (best-effort, non-blocking)
       supabase.functions.invoke('push-notify', {
         body: { supervisorIds, title: title.trim(), body: body.trim() },
@@ -1144,7 +1160,7 @@ export function useAdminShelfAudits(filters: { branchId?: string; supervisorId?:
 
       return rows;
     },
-    enabled: !!sc.companyId,
+    enabled: !!sc.companyId && canViewAdminData(sc),
   });
 }
 
@@ -1167,7 +1183,7 @@ export function useAdminAlerts(filterType?: string) {
   return useQuery({
     queryKey: ['admin-alerts', sc.companyId, filterType],
     queryFn: async () => {
-      requireAdmin(sc);
+      if (!canViewAdminData(sc)) throw new Error('هذه العملية للمدراء فقط.');
       let q = (supabase.from('notifications') as any)
         .select(`
           id, company_id, supervisor_id, type, title_ar, body_ar, is_read, created_at,
@@ -1195,7 +1211,7 @@ export function useAdminAlerts(filterType?: string) {
       }
       return (data ?? []) as AdminAlertRow[];
     },
-    enabled: !!sc.companyId,
+    enabled: !!sc.companyId && canViewAdminData(sc),
     refetchInterval: 10000,
   });
 }

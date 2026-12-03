@@ -401,7 +401,7 @@ export default function ShelfAuditScreen() {
               style={{
                 position: 'absolute',
                 top: 12,
-                right: 12,
+                insetInlineStart: 12,
                 background: 'rgba(16, 137, 129, 0.92)',
                 color: '#fff',
                 padding: '5px 12px',

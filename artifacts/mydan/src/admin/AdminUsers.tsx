@@ -4,7 +4,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useSupervisors, useUpdateSupervisor } from '@/lib/data';
 import {
   useBranches, useEditSupervisorProfile, useInviteSupervisor, isValidEmail, useDeleteSupervisor,
-  useResendInvite, useSavePermissions, useSetUserPassword,
+  useResendInvite, useSavePermissions, useSetUserPassword, storedActiveBranchId,
   useSupervisorPermissions, type InviteRole
 } from '@/lib/admin-data';
 import { SCREENS, isScreenAllowed, type ScreenKey } from '@/lib/permissions';
@@ -371,7 +371,7 @@ export default function AdminUsers() {
   const isBranchLocked = (supervisor?.role === 'branch_manager' || supervisor?.role === 'manager') && Boolean(supervisor.branch_id);
   const [branchFilter, setBranchFilter] = useState<string>(() => {
     if (isBranchLocked) return supervisor.branch_id!;
-    try { return localStorage.getItem('mydan_active_branch_id') || 'all'; } catch { return 'all'; }
+    return storedActiveBranchId();
   });
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [search, setSearch] = useState('');
