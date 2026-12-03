@@ -94,8 +94,9 @@ export function useLiveTrackingData(date: string = todayStr(), branchFilter: str
         .eq('is_active', true);
 
       // If user is a branch manager, restrict to their branch
-      if (sc.supervisor.role === 'branch_manager' && sc.supervisor.branch_id) {
-        supQuery = supQuery.eq('branch_id', sc.supervisor.branch_id);
+      const isBranchManager = (sc.supervisor.role === 'branch_manager' || sc.supervisor.role === 'manager') && !!sc.supervisor.branch_id;
+      if (isBranchManager) {
+        supQuery = supQuery.eq('branch_id', sc.supervisor.branch_id!);
       } else if (branchFilter !== 'all') {
         supQuery = supQuery.eq('branch_id', branchFilter);
       }
@@ -139,7 +140,7 @@ export function useLiveTrackingData(date: string = todayStr(), branchFilter: str
         .order('check_in_time', { ascending: true });
 
       // If scoped to a specific branch or branch manager, restrict to their supervisors only
-      if (branchFilter !== 'all' || (sc.supervisor.role === 'branch_manager' && sc.supervisor.branch_id)) {
+      if (branchFilter !== 'all' || isBranchManager) {
         visitsQ = visitsQ.in('supervisor_id', supIds);
       }
 

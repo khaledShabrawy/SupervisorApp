@@ -208,20 +208,49 @@ export type FieldSurveyRecord = {
 
 export function useAdminFieldSurveys() {
   const sc = useScope();
+  const canView = sc.isAdmin || sc.supervisor.role === 'senior_supervisor';
   return useQuery({
     queryKey: [...sc.base, 'admin-field-surveys'],
-    enabled: sc.isAdmin,
+    enabled: canView,
     retry: 1,
     queryFn: async ({ signal }) => {
-      const { data, error } = await supabase
-        .from('field_surveys')
-        .select('id,status,stores_found,created_at,latitude,longitude,supervisors(full_name,supervisor_code,branch:branches(name,region))')
-        .eq('company_id', sc.companyId)
-        .order('created_at', { ascending: false })
-        .limit(200)
-        .abortSignal(signal);
-      if (error) throw new Error(error.message || 'تعذر تحميل سجلات المسح الميداني.');
-      return (data ?? []) as unknown as FieldSurveyRecord[];
+      const [surveysRes, supsRes, branchesRes] = await Promise.all([
+        supabase
+          .from('field_surveys')
+          .select('id,status,stores_found,created_at,latitude,longitude,supervisor_id')
+          .eq('company_id', sc.companyId)
+          .order('created_at', { ascending: false })
+          .limit(200)
+          .abortSignal(signal),
+        supabase
+          .from('supervisors')
+          .select('id,full_name,supervisor_code,branch_id')
+          .eq('company_id', sc.companyId)
+          .abortSignal(signal),
+        supabase
+          .from('branches')
+          .select('id,name,region')
+          .eq('company_id', sc.companyId)
+          .abortSignal(signal),
+      ]);
+      if (surveysRes.error) throw new Error(surveysRes.error.message || 'تعذر تحميل سجلات المسح الميداني.');
+      const branchMap = new Map((branchesRes.data ?? []).map((b) => [b.id, { name: b.name, region: b.region }]));
+      const supMap = new Map((supsRes.data ?? []).map((s) => [s.id, s]));
+      return (surveysRes.data ?? []).map((row) => {
+        const sup = row.supervisor_id ? supMap.get(row.supervisor_id) : undefined;
+        const branch = sup?.branch_id ? (branchMap.get(sup.branch_id) ?? null) : null;
+        return {
+          id: row.id,
+          status: row.status as FieldSurveyRecord['status'],
+          stores_found: row.stores_found ?? 0,
+          created_at: row.created_at ?? '',
+          latitude: row.latitude,
+          longitude: row.longitude,
+          supervisors: sup
+            ? { full_name: sup.full_name, supervisor_code: sup.supervisor_code, branch }
+            : null,
+        } satisfies FieldSurveyRecord;
+      });
     },
   });
 }
